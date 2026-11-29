@@ -1,5 +1,6 @@
 // Código usado pelas duas páginas (index.html e agenda.html).
 // Inclua com <script src="comum.js"></script> no fim do <body>, antes do script da página.
+// Ao mudar este arquivo, troque o ?v= nas 4 páginas (index, agenda, midia, fotos): assim o navegador não usa a versão velha guardada.
 // Páginas internas (<html data-pagina="interna">, ex.: midia.html) usam só os dados e as funções daqui:
 // sem barra "ao vivo", sem botão de tema e sem entrar na contagem de visitas.
 const PAGINA_INTERNA = document.documentElement.dataset.pagina === "interna";
