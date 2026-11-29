@@ -69,7 +69,8 @@ https://curanossaterra.github.io/fotos.html (e num botão na página inicial) po
 Depois disso o álbum some do site e **as fotos são apagadas de vez** do Drive (sem passar pela lixeira), para o espaço nunca acabar.
 Quem quiser guardar alguma foto (ex.: para o Instagram) precisa baixar antes.
 
-- Enquanto estão no ar, ficam na pasta **Fotos dos cultos (Portal da Cura)** do Drive da conta da Cura, com uma subpasta por culto. A pasta é particular. **Não** deixe a pasta como "Qualquer pessoa com o link".
+- Enquanto estão no ar, ficam na pasta **Fotos dos cultos (Portal da Cura)** do Drive da conta da Cura, com uma subpasta por culto.
+- **Essa pasta precisa estar como "Qualquer pessoa com o link" (Leitor)**: as fotos herdam o acesso e é assim que aparecem no site. O `instalar` tenta fazer isso sozinho; se o registro disser que o Google não deixou, faça à mão (botão direito na pasta → Compartilhar → Acesso geral). Se as fotos aparecerem com "?" no site, confira isso primeiro.
 - Os álbuns ficam anotados na aba **Fotos** da planilha **Portal da Mídia (dados)**: "No portal até" diz até quando cada um fica no site, e "Apagado em" quando as fotos foram apagadas.
 - O líder pode dar **Mais 48h** a um álbum que ainda está no ar, ou **Apagar agora**.
 - Para mudar as 48 horas: troque `HORAS_NO_PORTAL` no `portal-midia.gs`.

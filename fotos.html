@@ -64,7 +64,8 @@
     margin: 8px auto 0; border-radius: 50%; background: #fff;
     box-shadow: 0 0 0 4px var(--fundo), 0 0 0 7px var(--destaque);
   }
-  .logo img { display: block; width: 100%; height: 100%; transform: scale(1.25); }
+  /* logo da Mídia: a frase "Mídia e Comunicação" fica bem embaixo, então a arte vai um pouco menor para caber no círculo */
+  .logo img { display: block; width: 100%; height: 100%; object-fit: contain; transform: scale(.74); }
 
   h1 { margin-top: 24px; font-size: 28px; font-weight: 800; text-align: center; }
   .frase { color: var(--texto-suave); margin-top: 8px; font-size: 15px; line-height: 1.5; text-align: center; }
@@ -92,13 +93,18 @@
     border: 0; background: #000; color: #fff;
   }
   .visor::backdrop { background: #000; }
-  .visor[open] { display: flex; flex-direction: column; }
+  .visor[open] { display: flex; flex-direction: column; overflow: hidden; }
   .visor .barra-topo {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; font-size: 14px; color: #ccc;
   }
-  .visor .palco { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; touch-action: pan-y pinch-zoom; }
-  .visor .palco img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; }
+  /* a foto fica PRESA na área entre o topo e os botões (no iPhone, "max-height: 100%" deixava ela passar por cima) */
+  .visor .palco { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; touch-action: pan-y pinch-zoom; }
+  .visor .palco img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    user-select: none; -webkit-user-select: none;
+  }
+  .visor .barra-topo, .visor .status, .visor .acoes { flex: none; position: relative; z-index: 1; }
   .visor .seta {
     position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
     display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0;
@@ -124,6 +130,26 @@
   .visor .acoes svg { width: 20px; height: 20px; }
   .visor .status { min-height: 18px; padding: 0 14px; text-align: center; font-size: 13px; color: #ccc; }
 
+  /* AVISO DE USO: quadro na página + confirmação na primeira vez que a pessoa baixa ou compartilha */
+  .uso { margin-top: 22px; padding: 14px 16px; border-radius: 16px; font-size: 14px; line-height: 1.55;
+    color: var(--texto-suave); border: 1px solid rgba(201,164,99,.35); background: rgba(201,164,99,.07); }
+  .uso strong { display: block; margin-bottom: 4px; color: var(--texto); font-size: 15px; }
+  .uso a { color: var(--destaque); font-weight: 600; }
+  .termo {
+    margin: auto; width: min(92vw, 400px); padding: 24px 20px 20px; border-radius: 20px;
+    border: 1px solid rgba(201,164,99,.45); background: var(--fundo-2); color: var(--texto);
+  }
+  .termo::backdrop { background: rgba(0,0,0,.8); }
+  .termo h2 { font-size: 20px; font-weight: 800; }
+  .termo ul { margin: 12px 0 0 18px; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; color: var(--texto-suave); }
+  .termo li strong { color: var(--texto); font-weight: 600; }
+  .termo p { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--texto-suave); }
+  .termo p a { color: var(--destaque); font-weight: 600; }
+  .termo .botoes { display: grid; gap: 10px; margin-top: 18px; }
+  .termo button { padding: 14px 18px; border: 0; border-radius: 999px; cursor: pointer; font: 600 16px/1.2 inherit; font-family: inherit; }
+  .termo .aceitar { background: var(--destaque); color: #0f1a2b; }
+  .termo .voltar-termo { background: transparent; color: var(--texto-suave); border: 1px solid rgba(201,164,99,.35); }
+
   footer { margin-top: 48px; font-size: 13px; color: var(--texto-suave); text-align: center; }
 </style>
 </head>
@@ -131,10 +157,17 @@
 <main>
   <a class="voltar" href="index.html" data-clique="Fotos: Voltar">&larr; Voltar</a>
 
-  <span class="logo"><img alt="Cura Nossa Terra" src="img/igreja.webp"></span>
+  <span class="logo"><img alt="Mídia e Comunicação · Cura Nossa Terra" src="img/midia-logo.webp"></span>
 
   <h1>Fotos do culto</h1>
   <p class="frase">Reviva os momentos com a gente. Toque numa foto para ver, baixar ou compartilhar. Baixe as que quiser guardar: depois de 48 horas elas são apagadas.</p>
+
+  <aside class="uso" aria-label="Uso das fotos">
+    <strong>Use as fotos com carinho</strong>
+    Elas são da nossa família da fé. Guarde e compartilhe as suas lembranças, mas não use para fins comerciais,
+    montagens, memes ou para expor alguém. Apareceu numa foto e prefere que ela saia?
+    <a href="https://instagram.com/curanossaterra" data-clique="Fotos: pedir remoção">Fale com a gente</a> ou com a equipe de Mídia no culto.
+  </aside>
 
   <div id="albuns"></div>
   <p class="aviso" id="aviso" role="status">Carregando as fotos…</p>
@@ -159,6 +192,23 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
         Compartilhar
       </button>
+    </div>
+  </dialog>
+
+  <!-- aparece na primeira vez que a pessoa toca em Baixar ou Compartilhar (fica lembrado no aparelho) -->
+  <dialog class="termo" id="termo" aria-labelledby="termoTitulo">
+    <h2 id="termoTitulo">Antes de baixar</h2>
+    <ul>
+      <li>Estas fotos são de <strong>momentos da nossa igreja</strong> e das pessoas que estavam lá.</li>
+      <li>Use para <strong>guardar e compartilhar lembranças</strong> com carinho.</li>
+      <li><strong>Não use</strong> para fins comerciais, montagens, memes ou para expor alguém.</li>
+      <li>Fotos de <strong>crianças</strong>: compartilhe só com a família delas.</li>
+    </ul>
+    <p>Apareceu numa foto e prefere que ela saia? <a href="https://instagram.com/curanossaterra">Fale com a gente</a>
+      ou com a equipe de Mídia no culto. As fotos ficam no portal só por 48 horas e depois são apagadas.</p>
+    <div class="botoes">
+      <button class="aceitar" id="termoAceitar" type="button" autofocus data-clique="Fotos: aceitou o aviso">Entendi, combinado</button>
+      <button class="voltar-termo" id="termoVoltar" type="button">Voltar</button>
     </div>
   </dialog>
 
@@ -279,7 +329,30 @@
     return new File([blob], nome, { type: blob.type });
   }
 
-  $("baixar").addEventListener("click", async () => {
+  // AVISO DE USO: na primeira vez, Baixar/Compartilhar abrem o aviso. Ao tocar em "Entendi", a ação segue
+  // (no mesmo toque, que o iPhone exige para compartilhar). Fica lembrado no aparelho.
+  const CHAVE_AVISO = "fotos-aviso-ok";
+  let depoisDoAviso = null;
+  function avisoAceito() {
+    try { return localStorage.getItem(CHAVE_AVISO) === "1"; } catch { return false; }
+  }
+  function comAviso(acao) {
+    return () => {
+      if (avisoAceito()) return acao();
+      depoisDoAviso = acao;
+      $("termo").showModal();
+    };
+  }
+  $("termoAceitar").addEventListener("click", () => {
+    try { localStorage.setItem(CHAVE_AVISO, "1"); } catch {}
+    $("termo").close();
+    const acao = depoisDoAviso;
+    depoisDoAviso = null;
+    if (acao) acao();
+  });
+  $("termoVoltar").addEventListener("click", () => { depoisDoAviso = null; $("termo").close(); });
+
+  $("baixar").addEventListener("click", comAviso(async () => {
     $("visorStatus").textContent = "Preparando…";
     try {
       const arquivo = await arquivoAtual();
@@ -294,9 +367,9 @@
     } catch {
       $("visorStatus").textContent = "Não foi possível baixar agora. Tente de novo.";
     }
-  });
+  }));
 
-  $("compartilhar").addEventListener("click", async () => {
+  $("compartilhar").addEventListener("click", comAviso(async () => {
     const a = albumAberto;
     const texto = `${a.culto} · Cura Nossa Terra\nMais fotos no Portal da Cura: ${location.origin}${location.pathname}#${idDoAlbum(a.data, a.culto)}`;
     try {
@@ -315,7 +388,7 @@
     } catch (erro) {
       $("visorStatus").textContent = erro.name === "AbortError" ? "" : "Não foi possível compartilhar agora.";
     }
-  });
+  }));
 
   $("anterior").addEventListener("click", () => mostrar(indice - 1));
   $("proxima").addEventListener("click", () => mostrar(indice + 1));

@@ -55,7 +55,16 @@ function instalar() {
   teste.setTrashed(true);
 
   // FOTOS DOS CULTOS: pasta particular + gatilho que apaga os álbuns vencidos (de hora em hora)
-  Logger.log("Pasta das fotos: " + pastaDasFotos().getUrl());
+  const pastaFotos = pastaDasFotos();
+  Logger.log("Pasta das fotos: " + pastaFotos.getUrl());
+  // a pasta inteira fica "Qualquer pessoa com o link": as fotos herdam e aparecem no site (e são apagadas em 48h)
+  try {
+    liberarLink(pastaFotos);
+    Logger.log("Liberar link da pasta das fotos: OK");
+  } catch (e) {
+    Logger.log("Liberar link da pasta das fotos: o Google NÃO deixou (" + e.message + "). Libere à mão no Drive: "
+      + "botão direito na pasta → Compartilhar → Acesso geral: Qualquer pessoa com o link (Leitor).");
+  }
   // (troca o gatilho antigo, "fecharAlbunsVencidos", pelo novo)
   ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "fecharAlbunsVencidos").forEach((t) => ScriptApp.deleteTrigger(t));
   if (!ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === "apagarAlbunsVencidos")) {
@@ -358,10 +367,16 @@ function idDoDrive(texto) {
   return m ? m[1] : "";
 }
 
-// "Qualquer pessoa com o link" pode ver (para a imagem aparecer no site). Não mexe se já estiver assim.
-function liberarLink(arquivo) {
-  if (arquivo.getSharingAccess() === DriveApp.Access.ANYONE_WITH_LINK) return;
-  arquivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+// "Qualquer pessoa com o link" pode ver (para a imagem aparecer no site). Serve para arquivo e para pasta.
+// Não mexe se já estiver assim. Se o Google recusar pelo DriveApp, tenta pelo serviço Drive API (outro caminho).
+function liberarLink(item) {
+  if (item.getSharingAccess() === DriveApp.Access.ANYONE_WITH_LINK) return;
+  try {
+    item.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {
+    if (typeof Drive === "undefined") throw e;
+    Drive.Permissions.create({ type: "anyone", role: "reader", allowFileDiscovery: false }, item.getId());
+  }
 }
 
 // Ajuste das funções (roda pelo instalar; pode rodar de novo sem problema):
@@ -629,6 +644,7 @@ function pastaDasFotos() {
   }
   const pasta = DriveApp.createFolder("Fotos dos cultos (Portal da Cura)");
   props.setProperty("PASTA_FOTOS_ID", pasta.getId());
+  try { liberarLink(pasta); } catch (e) { console.warn("Liberar link da pasta das fotos: " + e.message); }
   return pasta;
 }
 
