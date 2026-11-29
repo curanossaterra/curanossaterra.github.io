@@ -383,7 +383,7 @@
       <section data-painel="fotos" hidden>
         <div class="cartao">
           <h2>Enviar fotos do culto</h2>
-          <p class="sub">Ficam guardadas na <a class="link-suave" id="linkPastaFotos" target="_blank" rel="noopener" style="padding:2px 8px">pasta do Drive</a> e aparecem no Portal da Cura por 48h depois do culto.</p>
+          <p class="sub">Aparecem no Portal da Cura por 48h depois do culto e depois são <b>apagadas</b> da <a class="link-suave" id="linkPastaFotos" target="_blank" rel="noopener" style="padding:2px 8px">pasta do Drive</a>. Guarde antes as que quiser manter (ex.: para o Instagram).</p>
           <label class="sub" style="display:block;margin-top:12px">De qual culto ou evento?
             <select class="campo" id="fotosCulto" style="margin-top:6px"></select>
           </label>
@@ -1598,27 +1598,30 @@
     }
     $("listaAlbuns").replaceChildren(...albuns.map((a) => {
       const n = a.fotos.length;
-      const situacao = !n ? { texto: "Sem fotos ainda", classe: "fora" }
-        : a.noAr ? { texto: `● No Portal da Cura até ${quandoTexto(a.ate)}`, classe: "online" }
-        : { texto: `Fora do Portal da Cura desde ${quandoTexto(a.fechadoEm || a.ate)}. As fotos continuam guardadas no Drive.`, classe: "fora" };
+      const situacao = a.apagadoEm ? { texto: `Apagado em ${quandoTexto(a.apagadoEm)}`, classe: "fora" }
+        : !n ? { texto: "Sem fotos ainda", classe: "fora" }
+        : a.noAr ? { texto: `● No Portal da Cura até ${quandoTexto(a.ate)}. Depois as fotos são apagadas.`, classe: "online" }
+        : { texto: "As 48h acabaram. As fotos serão apagadas em instantes.", classe: "fora" };
       const podeTirar = (f) => lider || mesmoNome(f.enviadoPor, dados.eu.nome);
       return criar("li", { className: "item album" },
         criar("div", { className: "topo" },
           criar("div", {},
             criar("span", { className: "dia", textContent: rotuloDia(a.data, a.hora) }),
             criar("strong", { textContent: a.culto }),
-            criar("small", { textContent: n === 1 ? "1 foto" : `${n} fotos` }),
+            a.apagadoEm ? null : criar("small", { textContent: n === 1 ? "1 foto" : `${n} fotos` }),
             criar("small", { className: situacao.classe, textContent: situacao.texto }),
           ),
-          criar("div", { className: "acoes-evento" },
+          a.apagadoEm ? null : criar("div", { className: "acoes-evento" },
             criar("a", { className: "link-suave", href: a.pasta, target: "_blank", rel: "noopener", textContent: "Drive" }),
-            lider && n ? criar("button", {
-              type: "button", className: a.noAr ? "link-suave perigo" : "link-suave",
-              textContent: a.noAr ? "Tirar do ar" : "Liberar 48h",
+            lider && a.noAr ? criar("button", {
+              type: "button", className: "link-suave", textContent: "Mais 48h",
+              onclick: () => mexerNoAlbum("maisTempo", a, {}, "O álbum fica no Portal da Cura por mais 48h, a contar de agora."),
+            }) : null,
+            lider ? criar("button", {
+              type: "button", className: "link-suave perigo", textContent: "Apagar agora",
               onclick: () => {
-                if (a.noAr && !confirm(`Tirar as fotos de "${a.culto}" do Portal da Cura agora? Elas continuam guardadas no Drive.`)) return;
-                mexerNoAlbum(a.noAr ? "fecharAlbum" : "liberarAlbum", a, {},
-                  a.noAr ? "Álbum tirado do Portal da Cura." : "Álbum de volta ao Portal da Cura por 48h.");
+                if (!confirm(`Apagar AGORA todas as fotos de "${a.culto}"? Elas saem do Portal da Cura e são apagadas do Drive. Não tem como desfazer.`)) return;
+                mexerNoAlbum("apagarAlbum", a, {}, "Álbum apagado.");
               },
             }) : null,
           ),
@@ -1635,7 +1638,7 @@
               criar("img", { src: `https://lh3.googleusercontent.com/d/${f.id}=w300`, alt: `Foto de ${a.culto}`, loading: "lazy" })),
             podeTirar(f) ? criar("button", {
               type: "button", className: "tirar", textContent: "×", title: "Excluir esta foto",
-              onclick: () => { if (confirm("Excluir esta foto? Ela vai para a lixeira do Drive.")) mexerNoAlbum("excluirFoto", a, { id: f.id }, "Foto excluída."); },
+              onclick: () => { if (confirm("Excluir esta foto? Ela sai do Portal da Cura e é apagada do Drive.")) mexerNoAlbum("excluirFoto", a, { id: f.id }, "Foto excluída."); },
             }) : null,
           ))),
         ) : null,

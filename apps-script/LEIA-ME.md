@@ -66,17 +66,18 @@ Depois, publique com `git add -A; git commit -m "Portal da Mídia"; git push`.
 
 A equipe envia as fotos pela aba **Fotos** do Portal da Mídia. Elas aparecem para a igreja em
 https://curanossaterra.github.io/fotos.html (e num botão na página inicial) por **48 horas a partir do início do culto**.
-Depois disso o álbum some do site e o link das fotos é fechado, mas **as fotos continuam guardadas** no Drive.
+Depois disso o álbum some do site e **as fotos são apagadas de vez** do Drive (sem passar pela lixeira), para o espaço nunca acabar.
+Quem quiser guardar alguma foto (ex.: para o Instagram) precisa baixar antes.
 
-- Ficam na pasta **Fotos dos cultos (Portal da Cura)** do Drive da conta da Cura, com uma subpasta por culto. A pasta é particular: só a conta da Cura vê. Para a equipe ver no Drive, compartilhe a pasta com ela (como Leitor ou Editor). **Não** deixe a pasta como "Qualquer pessoa com o link": aí as fotos nunca sairiam do ar.
-- Os álbuns ficam anotados na aba **Fotos** da planilha **Portal da Mídia (dados)**. A coluna "No portal até" diz até quando cada um fica no site.
-- O líder pode **Tirar do ar** antes da hora ou **Liberar 48h** de novo um álbum antigo.
+- Enquanto estão no ar, ficam na pasta **Fotos dos cultos (Portal da Cura)** do Drive da conta da Cura, com uma subpasta por culto. A pasta é particular. **Não** deixe a pasta como "Qualquer pessoa com o link".
+- Os álbuns ficam anotados na aba **Fotos** da planilha **Portal da Mídia (dados)**: "No portal até" diz até quando cada um fica no site, e "Apagado em" quando as fotos foram apagadas.
+- O líder pode dar **Mais 48h** a um álbum que ainda está no ar, ou **Apagar agora**.
 - Para mudar as 48 horas: troque `HORAS_NO_PORTAL` no `portal-midia.gs`.
+- O apagamento roda sozinho de hora em hora. Então pode levar até 1 hora depois do prazo para as fotos sumirem do Drive (do site elas somem na hora).
 
-### Para ligar (uma vez só, com a conta da Cura)
+### Para ligar (com a conta da Cura)
 
-1. No script.google.com, cole de novo todo o `portal-midia.gs` e todo o `appsscript.json` (ele traz uma permissão nova: a de rodar sozinho de hora em hora).
-2. Escolha a função **instalar** e clique em **Executar**. Aceite a permissão nova. Isso cria a pasta das fotos e o gatilho que tira do ar os álbuns vencidos.
+1. No script.google.com, cole de novo todo o `portal-midia.gs` e todo o `appsscript.json`. Ele liga o serviço **Drive API** (para apagar sem passar pela lixeira) e a permissão de rodar sozinho de hora em hora.
+   - Confira na barra da esquerda, em **Serviços**, se aparece **Drive**. Se não aparecer, clique no **+** ao lado de Serviços, escolha **Drive API**, versão **v3**, e clique em **Adicionar**.
+2. Escolha a função **instalar** e clique em **Executar**. Aceite as permissões. No registro deve aparecer "Apagar de vez (serviço Drive): OK".
 3. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar**.
-4. Publique o site (`git add -A; git commit -m "Fotos dos cultos"; git push`).
-
