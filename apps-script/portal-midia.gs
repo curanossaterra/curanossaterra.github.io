@@ -705,6 +705,21 @@ function fotosDoAlbum(album, comQuem) {
   return lista.sort((a, b) => a.criada - b.criada);
 }
 
+// Deixa a pasta do álbum como "Qualquer pessoa com o link" (uma vez só; depois fica guardado por 6 horas).
+function pastaLiberada(album) {
+  const cache = CacheService.getScriptCache();
+  const chave = "pasta-liberada:" + album.pasta;
+  if (cache.get(chave)) return true;
+  try {
+    liberarLink(DriveApp.getFolderById(album.pasta));
+    cache.put(chave, "1", 21600);
+    return true;
+  } catch (e) {
+    console.warn("Liberar link da pasta: " + e.message);
+    return false;
+  }
+}
+
 // Recebe UMA foto (a página manda uma por vez, para não estourar o limite do Google).
 function enviarFoto(pedido, eu) {
   const tipo = TIPOS_DE_IMAGEM[pedido.tipo] ? pedido.tipo : "image/jpeg";
@@ -720,10 +735,10 @@ function enviarFoto(pedido, eu) {
   } catch (e) {
     throw falha("Não consegui salvar a foto no Drive (" + e.message + "). Avise o líder.");
   }
-  if (albumNoAr(album)) {
-    try { liberarLink(arquivo); } catch (e) {
-      throw falha("A foto foi salva, mas o Google não deixou liberar o link para o Portal da Cura (" + e.message + ").");
-    }
+  // A PASTA do álbum fica "Qualquer pessoa com o link" e as fotos herdam: assim o Google não precisa mudar
+  // o compartilhamento de cada foto (com muitas fotos seguidas ele recusa). Só se a pasta não puder, tenta a foto.
+  if (albumNoAr(album) && !pastaLiberada(album)) {
+    try { liberarLink(arquivo); } catch (e) { console.warn("Liberar link da foto: " + e.message); }
   }
   CacheService.getScriptCache().remove(CHAVE_FOTOS_PUBLICAS);
   return { ok: true, id: arquivo.getId() };

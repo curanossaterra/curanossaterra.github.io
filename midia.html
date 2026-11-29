@@ -1646,7 +1646,7 @@
     }));
   }
 
-  // Envia as fotos uma por uma (a primeira cria o álbum; depois vão 3 de cada vez, para ser mais rápido).
+  // Envia as fotos uma por uma (a primeira cria o álbum; depois vão 2 de cada vez, para ser mais rápido).
   $("fotosArquivos").addEventListener("change", async () => {
     const arquivos = [...$("fotosArquivos").files];
     $("fotosArquivos").value = "";
@@ -1675,7 +1675,17 @@
         try { imagem = await prepararImagem(arquivo, { limiteMB: 15, lado: 4000 }); } catch {
           throw new Error("Não consegui abrir esse arquivo. Use fotos JPG ou PNG.");
         }
-        await pedir("enviarFoto", { data: alvo.data, culto: alvo.nome, hora: alvo.hora, nome: arquivo.name, base64: imagem.base64, tipo: imagem.tipo });
+        // o Google às vezes recusa quando chegam muitas fotos seguidas: espera um pouco e tenta de novo (até 3 vezes)
+        for (let tentativa = 1; ; tentativa++) {
+          try {
+            await pedir("enviarFoto", { data: alvo.data, culto: alvo.nome, hora: alvo.hora, nome: arquivo.name, base64: imagem.base64, tipo: imagem.tipo });
+            break;
+          } catch (e) {
+            const semVolta = e.codigo || /grande demais|Escolha|ainda não aconteceu/.test(e.message);
+            if (semVolta || tentativa === 3 || !token) throw e;
+            await new Promise((ok) => setTimeout(ok, tentativa * 4000));
+          }
+        }
         prontas++;
       } catch (e) {
         falhas.push(arquivo.name);
@@ -1686,7 +1696,7 @@
     try {
       await enviarUma(arquivos[0]);
       const fila = arquivos.slice(1);
-      await Promise.all([1, 2, 3].map(async () => { while (fila.length) await enviarUma(fila.shift()); }));
+      await Promise.all([1, 2].map(async () => { while (fila.length) await enviarUma(fila.shift()); }));
     } finally {
       fimProcessando();
     }
