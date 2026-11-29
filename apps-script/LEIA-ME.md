@@ -39,10 +39,12 @@ Dica: faça tudo numa **janela anônima** do navegador, entrando só na conta da
 
 ## Parte 3: colocar no site
 
-No arquivo `midia.html`, preencha as duas linhas:
+Preencha duas linhas:
 
 ```js
-const API = "URL do app da Web (/exec)";
+// no comum.js
+const API_MIDIA = "URL do app da Web (/exec)";
+// no midia.html
 const CLIENT_ID = "ID do cliente (.apps.googleusercontent.com)";
 ```
 
@@ -59,3 +61,22 @@ Depois, publique com `git add -A; git commit -m "Portal da Mídia"; git push`.
 
 - **Para criar uma função nova** (ex.: "Iluminação"): na planilha **Portal da Mídia (dados)**, aba **Escala**, insira uma coluna antes de "Descanso" com o nome da função.
 - **Se mudar o código do Apps Script**: vá em **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar**. O endereço continua o mesmo.
+
+## Fotos dos cultos
+
+A equipe envia as fotos pela aba **Fotos** do Portal da Mídia. Elas aparecem para a igreja em
+https://curanossaterra.github.io/fotos.html (e num botão na página inicial) por **48 horas a partir do início do culto**.
+Depois disso o álbum some do site e o link das fotos é fechado, mas **as fotos continuam guardadas** no Drive.
+
+- Ficam na pasta **Fotos dos cultos (Portal da Cura)** do Drive da conta da Cura, com uma subpasta por culto. A pasta é particular: só a conta da Cura vê. Para a equipe ver no Drive, compartilhe a pasta com ela (como Leitor ou Editor). **Não** deixe a pasta como "Qualquer pessoa com o link": aí as fotos nunca sairiam do ar.
+- Os álbuns ficam anotados na aba **Fotos** da planilha **Portal da Mídia (dados)**. A coluna "No portal até" diz até quando cada um fica no site.
+- O líder pode **Tirar do ar** antes da hora ou **Liberar 48h** de novo um álbum antigo.
+- Para mudar as 48 horas: troque `HORAS_NO_PORTAL` no `portal-midia.gs`.
+
+### Para ligar (uma vez só, com a conta da Cura)
+
+1. No script.google.com, cole de novo todo o `portal-midia.gs` e todo o `appsscript.json` (ele traz uma permissão nova: a de rodar sozinho de hora em hora).
+2. Escolha a função **instalar** e clique em **Executar**. Aceite a permissão nova. Isso cria a pasta das fotos e o gatilho que tira do ar os álbuns vencidos.
+3. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar**.
+4. Publique o site (`git add -A; git commit -m "Fotos dos cultos"; git push`).
+

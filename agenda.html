@@ -225,7 +225,6 @@
   // A Ariane não precisa lançar. Se ela lançar um evento numa data, o culto de rotina daquele dia sai da lista.
   // O banner de cada culto (um por data) vem do Portal da Mídia.
   const SEMANAS_CULTOS = 2;
-  const API_MIDIA = "https://script.google.com/macros/s/AKfycbxPpciahsKz8OoAl0oBLex7PUzx5WXROlrsT2Y7mIZPY3tG5WbMUXEbuTV-yZtGkRZrlA/exec";
   const bannersDosCultos = fetch(API_MIDIA)
     .then((r) => r.json())
     .then((j) => j.cultos || [])

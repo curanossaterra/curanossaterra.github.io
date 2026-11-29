@@ -73,6 +73,7 @@
     text-decoration: none; transition: transform .12s ease;
   }
   .btn:active { transform: scale(.97); }
+  .btn[hidden] { display: none; }
   .btn.principal { background: var(--destaque); font-size: 21px; }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--destaque); outline-offset: 3px; }
 
@@ -146,6 +147,8 @@
     <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=R.+Santo+Ant%C3%B4nio+de+Entre+Rios%2C+118+-+Jardim+Carolina%2C+S%C3%A3o+Paulo+-+SP%2C+08151-400" data-clique="Botão: Como chegar">Como chegar</a>
     <a class="btn" href="https://www.youtube.com/@CuraNossaTerra/live" data-clique="Botão: Cultos ao vivo">Cultos ao vivo</a>
     <a class="btn" href="agenda.html" data-clique="Botão: Agenda">Agenda</a>
+    <!-- só aparece quando há fotos de culto no ar (enviadas pelo Portal da Mídia, ficam 48h) -->
+    <a class="btn" href="fotos.html" id="btnFotos" data-clique="Botão: Fotos do culto" hidden>Fotos do culto</a>
   </div>
 
   <p class="pastores"><strong>Pastores líderes</strong>Claudionor G. &amp; Atalia de S.</p>
@@ -231,6 +234,18 @@ Criado com dedicação, criatividade e tecnologia.</footer>
   document.getElementById("zoomFechar").addEventListener("click", () => zoom.close());
   // toque fora da imagem também fecha
   zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
+
+  // FOTOS DO CULTO: o botão aparece enquanto houver algum álbum no ar
+  fetch(`${API_MIDIA}?fotos=1`)
+    .then((r) => r.json())
+    .then((j) => {
+      const noAr = (j.fotos || []).filter((a) => dataDoTexto(a.ate) > new Date() && a.fotos.length);
+      if (!noAr.length) return;
+      const botao = document.getElementById("btnFotos");
+      botao.textContent = `Fotos do culto · ${noAr[0].culto}`;
+      botao.hidden = false;
+    })
+    .catch(() => {}); // sem resposta: o botão continua escondido
 
 </script>
 </body>

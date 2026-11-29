@@ -8,6 +8,9 @@
 //    Ela não é pública: os e-mails da equipe não aparecem para ninguém de fora.
 //    Para criar uma função nova na escala, basta acrescentar uma coluna nela (antes de "Descanso").
 //  - Visitas do site    -> busca no GoatCounter com a chave GOATCOUNTER_CHAVE (abaixo).
+//  - Fotos dos cultos   -> pasta "Fotos dos cultos (Portal da Cura)" no Drive (criada sozinha, uma subpasta por culto)
+//    e aba "Fotos" da planilha de dados. Ficam no Portal da Cura (fotos.html) por HORAS_NO_PORTAL depois do culto;
+//    depois o link é fechado, mas as fotos continuam guardadas no Drive.
 
 // Código do cliente do "Fazer login com o Google" (Google Cloud). Não é segredo: pode ficar aqui.
 const CLIENT_ID = "40038838902-r4jcn68bgja5bs7jb4q13ekur1s69kr3.apps.googleusercontent.com";
@@ -18,6 +21,8 @@ const PASTA_BANNERS = "1DaQeI7zVccO5z1eIeX5PmqsRyU8najSt";
 // achar a chave consegue ver os números de visitas. Para escondê-la, crie a propriedade GOATCOUNTER_CHAVE em
 // Configurações do projeto → Propriedades do script: ela vale mais que esta linha.
 const GOATCOUNTER_CHAVE = "hszivhndae8x23l8u0ysh6d0m1fv405l8nj6wi165ai3njsdgq";
+// Por quanto tempo as fotos de um culto ficam no Portal da Cura, contando do início do culto.
+const HORAS_NO_PORTAL = 48;
 
 // Usado só na primeira vez, para montar a planilha de dados.
 // Uma função repetida = duas vagas na escala (ex.: duas pessoas na Foto / Vídeo / Postagem).
@@ -48,15 +53,24 @@ function instalar() {
     Logger.log("Liberar link: o Google não deixou (" + e.message + "). Sem problema se a pasta de banners já estiver como \"Qualquer pessoa com o link\".");
   }
   teste.setTrashed(true);
+
+  // FOTOS DOS CULTOS: pasta particular + gatilho que tira do ar os álbuns vencidos (de hora em hora)
+  Logger.log("Pasta das fotos: " + pastaDasFotos().getUrl());
+  if (!ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === "fecharAlbunsVencidos")) {
+    ScriptApp.newTrigger("fecharAlbunsVencidos").timeBased().everyHours(1).create();
+  }
+  Logger.log("Gatilho das fotos (de hora em hora): OK");
 }
 
-// Leitura PÚBLICA (sem login), usada pela Agenda do Portal da Cura: só os banners dos cultos da semana
-// (data, culto e link da imagem, que já é público). Nada da equipe sai por aqui.
-function doGet() {
+// Leitura PÚBLICA (sem login), usada pelo Portal da Cura:
+//  - sem parâmetro (Agenda): só os banners dos cultos da semana (data, culto e link da imagem, que já é público);
+//  - ?fotos=1 (fotos.html e página inicial): os álbuns que estão no ar agora.
+// Nada da equipe sai por aqui.
+function doGet(e) {
   let resposta;
   try {
     const ontem = hojeISO(-1);
-    resposta = {
+    resposta = e && e.parameter && e.parameter.fotos ? { fotos: fotosPublicas() } : {
       cultos: lerBannersCultos().linhas.filter((l) => l.data >= ontem && l.banner)
         .map((l) => ({ data: l.data, culto: l.culto, banner: l.banner })),
     };
@@ -74,6 +88,8 @@ function doPost(e) {
     if (pedido.acao === "ping") resposta = { ok: true }; // só registra o acesso (feito em quemEstaUsando)
     else if (pedido.acao === "visitas") resposta = visitas(pedido);
     else if (/^(cofre|salvarSenha|removerSenha)$/.test(pedido.acao)) resposta = cofre(pedido, eu);
+    else if (pedido.acao === "enviarFoto") resposta = enviarFoto(pedido, eu);
+    else if (/^(fotos|excluirFoto|liberarAlbum|fecharAlbum)$/.test(pedido.acao)) resposta = fotos(pedido, eu);
     else resposta = executar(pedido, eu);
   } catch (err) {
     resposta = { erro: err.message, codigo: err.codigo || "" };
@@ -591,6 +607,202 @@ function cofre(pedido, eu) {
     .map((c) => ({ id: c.id, nome: c.nome, usuario: c.usuario, senha: c.senha, obs: c.obs,
       atualizadoPor: c.atualizadoPor, atualizadoEm: c.atualizadoEm }));
   return { cofre: acessos };
+}
+
+// ---------------------------------------------------------------------------
+// FOTOS DOS CULTOS: a equipe envia pelo Portal da Mídia; os membros veem no Portal da Cura (fotos.html).
+// Cada culto vira um álbum: uma subpasta no Drive + uma linha na aba "Fotos".
+// A pasta principal é PARTICULAR. Cada foto recebe "Qualquer pessoa com o link" só enquanto o álbum está no ar;
+// o gatilho fecharAlbunsVencidos (de hora em hora, criado pelo instalar) fecha o link quando vence.
+// As fotos nunca são apagadas por isso: ficam guardadas na pasta.
+const CHAVE_FOTOS_PUBLICAS = "fotos:publicas";
+
+function pastaDasFotos() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("PASTA_FOTOS_ID");
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) { console.warn("Pasta das fotos sumiu, criando outra: " + e.message); }
+  }
+  const pasta = DriveApp.createFolder("Fotos dos cultos (Portal da Cura)");
+  props.setProperty("PASTA_FOTOS_ID", pasta.getId());
+  return pasta;
+}
+
+function lerAlbuns() {
+  const aba = abaDeDados("Fotos", ["Data", "Culto / Evento", "Hora", "Pasta", "No portal até", "Criado por", "Criado em", "Fechado em"]);
+  const linhas = aba.getDataRange().getDisplayValues().slice(1)
+    .map((l, i) => ({
+      linha: i + 2, data: l[0].trim(), culto: l[1].trim(), hora: l[2].trim(), pasta: l[3].trim(),
+      ate: l[4].trim(), criadoPor: l[5].trim(), fechadoEm: l[7].trim(),
+    }))
+    .filter((a) => a.data && a.culto && a.pasta);
+  return { aba, linhas };
+}
+
+const albumNoAr = (a) => !a.fechadoEm && !!a.ate && a.ate > agora();
+
+function acharAlbum(pedido) {
+  const album = lerAlbuns().linhas.find((a) => a.data === String(pedido.data || "") && mesmoNome(a.culto, pedido.culto));
+  if (!album) throw falha("Esse álbum não existe mais. Atualize a página.");
+  return album;
+}
+
+// "2026-11-29" + "18:00" + 48h -> "2026-12-01 18:00" (hora de Brasília)
+function somarHoras(data, hora, horas) {
+  const inicio = Utilities.parseDate(`${data} ${hora || "12:00"}`, FUSO, "yyyy-MM-dd HH:mm");
+  return Utilities.formatDate(new Date(inicio.getTime() + horas * 3600000), FUSO, "yyyy-MM-dd HH:mm");
+}
+
+// agora + horas, no mesmo formato de agora()
+function daquiA(horas) {
+  return Utilities.formatDate(new Date(Date.now() + horas * 3600000), FUSO, "yyyy-MM-dd HH:mm");
+}
+
+// O álbum do culto (cria a subpasta e a linha na primeira foto).
+// Fica no ar até o início do culto + HORAS_NO_PORTAL; se isso já passou (fotos enviadas bem depois), conta de agora.
+function albumPara(pedido, eu) {
+  const data = String(pedido.data || "");
+  const culto = String(pedido.culto || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const hora = /^\d{2}:\d{2}$/.test(pedido.hora || "") ? pedido.hora : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !culto) throw falha("Escolha o culto ou evento das fotos.");
+  if (data > hojeISO()) throw falha("Esse culto ainda não aconteceu. Escolha a data certa.");
+  const procurar = () => lerAlbuns().linhas.find((a) => a.data === data && mesmoNome(a.culto, culto));
+  let album = procurar();
+  if (album) return album;
+  const trava = LockService.getScriptLock();
+  trava.waitLock(20000);
+  try {
+    album = procurar(); // outra foto pode ter criado o álbum enquanto esperava
+    if (album) return album;
+    const pasta = pastaDasFotos().createFolder(`${data} - ${culto}`.replace(/[\/:*?"<>|]/g, "-"));
+    let ate = somarHoras(data, hora, HORAS_NO_PORTAL);
+    if (ate <= agora()) ate = daquiA(HORAS_NO_PORTAL);
+    const { aba } = lerAlbuns();
+    aba.appendRow([data, culto, hora, pasta.getId(), ate, eu.nome, agora(), ""]);
+    return procurar();
+  } finally {
+    trava.releaseLock();
+  }
+}
+
+// As fotos do álbum, da mais antiga para a mais nova. comQuem = também quem enviou (só o Portal da Mídia usa).
+function fotosDoAlbum(album, comQuem) {
+  const arquivos = DriveApp.getFolderById(album.pasta).searchFiles("trashed = false and mimeType contains 'image/'");
+  const lista = [];
+  while (arquivos.hasNext()) {
+    const f = arquivos.next();
+    const foto = { id: f.getId(), criada: f.getDateCreated().getTime() };
+    if (comQuem) foto.enviadoPor = String(f.getDescription() || "").replace(/^Enviada por /, "");
+    lista.push(foto);
+  }
+  return lista.sort((a, b) => a.criada - b.criada);
+}
+
+// Recebe UMA foto (a página manda uma por vez, para não estourar o limite do Google).
+function enviarFoto(pedido, eu) {
+  const tipo = TIPOS_DE_IMAGEM[pedido.tipo] ? pedido.tipo : "image/jpeg";
+  const bytes = Utilities.base64Decode(String(pedido.base64 || ""));
+  if (!bytes.length) throw falha("A foto chegou vazia. Tente de novo.");
+  if (bytes.length > 20 * 1024 * 1024) throw falha("Foto grande demais (máximo 20 MB).");
+  const album = albumPara(pedido, eu);
+  const nome = String(pedido.nome || "foto").replace(/\.[^.]*$/, "").replace(/[\/:*?"<>|]/g, "-").slice(0, 60) || "foto";
+  let arquivo;
+  try {
+    arquivo = DriveApp.getFolderById(album.pasta).createFile(Utilities.newBlob(bytes, tipo, `${nome}.${TIPOS_DE_IMAGEM[tipo]}`));
+    arquivo.setDescription("Enviada por " + eu.nome);
+  } catch (e) {
+    throw falha("Não consegui salvar a foto no Drive (" + e.message + "). Avise o líder.");
+  }
+  if (albumNoAr(album)) {
+    try { liberarLink(arquivo); } catch (e) {
+      throw falha("A foto foi salva, mas o Google não deixou liberar o link para o Portal da Cura (" + e.message + ").");
+    }
+  }
+  CacheService.getScriptCache().remove(CHAVE_FOTOS_PUBLICAS);
+  return { ok: true, id: arquivo.getId() };
+}
+
+// Portal da Mídia: lista os álbuns (e as ações de excluir foto, liberar e tirar do ar).
+// Os álbuns vêm à parte (e não junto com "dados"), porque abrir cada pasta do Drive leva um tempinho.
+function fotos(pedido, eu) {
+  if (pedido.acao !== "fotos") {
+    const trava = LockService.getScriptLock();
+    trava.waitLock(20000);
+    try {
+      const album = acharAlbum(pedido);
+      if (pedido.acao === "excluirFoto") excluirFoto(album, pedido, eu);
+      else {
+        if (!eu.coordenador) throw falha("Só o líder pode fazer isso.");
+        if (pedido.acao === "liberarAlbum") abrirAlbum(album);
+        else fecharAlbum(album);
+      }
+    } finally {
+      trava.releaseLock();
+    }
+    CacheService.getScriptCache().remove(CHAVE_FOTOS_PUBLICAS);
+  }
+  // as últimas 3 semanas (as mais antigas continuam na pasta do Drive)
+  const desde = hojeISO(-21);
+  const albuns = lerAlbuns().linhas
+    .filter((a) => a.data >= desde)
+    .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
+    .map((a) => ({
+      data: a.data, culto: a.culto, hora: a.hora, ate: a.ate, fechadoEm: a.fechadoEm, noAr: albumNoAr(a),
+      criadoPor: a.criadoPor, pasta: `https://drive.google.com/drive/folders/${a.pasta}`,
+      fotos: fotosDoAlbum(a, true).map((f) => ({ id: f.id, enviadoPor: f.enviadoPor })),
+    }));
+  return { albuns, pastaFotos: pastaDasFotos().getUrl() };
+}
+
+// Pode excluir: o líder, ou quem enviou. A foto vai para a lixeira do Drive (dá para recuperar por 30 dias).
+function excluirFoto(album, pedido, eu) {
+  const arquivo = DriveApp.getFileById(String(pedido.id || ""));
+  // só apaga o que estiver dentro da pasta deste álbum (nunca outro arquivo do Drive)
+  const pais = arquivo.getParents();
+  let doAlbum = false;
+  while (pais.hasNext()) if (pais.next().getId() === album.pasta) doAlbum = true;
+  if (!doAlbum) throw falha("Essa foto não é deste álbum. Atualize a página.");
+  const quem = String(arquivo.getDescription() || "").replace(/^Enviada por /, "");
+  if (!eu.coordenador && !mesmoNome(quem, eu.nome)) throw falha("Só o líder ou quem enviou pode excluir esta foto.");
+  arquivo.setTrashed(true);
+}
+
+// Liberar de novo: fica no ar por mais HORAS_NO_PORTAL, a contar de agora.
+function abrirAlbum(album) {
+  fotosDoAlbum(album).forEach((f) => liberarLink(DriveApp.getFileById(f.id)));
+  const aba = lerAlbuns().aba;
+  aba.getRange(album.linha, 5).setValue(daquiA(HORAS_NO_PORTAL)); // "No portal até"
+  aba.getRange(album.linha, 8).setValue("");                       // "Fechado em"
+}
+
+// Tira do ar: some do Portal da Cura e o link das fotos deixa de funcionar. As fotos continuam na pasta.
+function fecharAlbum(album) {
+  fotosDoAlbum(album).forEach((f) => {
+    try { DriveApp.getFileById(f.id).setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) { console.warn("Fechar link: " + e.message); }
+  });
+  lerAlbuns().aba.getRange(album.linha, 8).setValue(agora());
+}
+
+// Roda sozinho de hora em hora (gatilho criado pelo instalar).
+function fecharAlbunsVencidos() {
+  const vencidos = lerAlbuns().linhas.filter((a) => !a.fechadoEm && a.ate && a.ate <= agora());
+  vencidos.forEach(fecharAlbum);
+  if (vencidos.length) CacheService.getScriptCache().remove(CHAVE_FOTOS_PUBLICAS);
+}
+
+// O que o Portal da Cura mostra: os álbuns no ar, só com o id das fotos. Guardado por 2 minutos.
+function fotosPublicas() {
+  const cache = CacheService.getScriptCache();
+  const guardado = cache.get(CHAVE_FOTOS_PUBLICAS);
+  if (guardado) return JSON.parse(guardado);
+  const lista = lerAlbuns().linhas
+    .filter(albumNoAr)
+    .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
+    .map((a) => ({ data: a.data, culto: a.culto, hora: a.hora, ate: a.ate, fotos: fotosDoAlbum(a).map((f) => f.id) }))
+    .filter((a) => a.fotos.length);
+  const texto = JSON.stringify(lista);
+  if (texto.length < 90000) cache.put(CHAVE_FOTOS_PUBLICAS, texto, 120);
+  return lista;
 }
 
 // ---------------------------------------------------------------------------

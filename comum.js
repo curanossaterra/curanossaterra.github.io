@@ -17,6 +17,16 @@ const CULTOS = [
 const LINK_AO_VIVO = "https://www.youtube.com/@CuraNossaTerra/live";
 const YOUTUBE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9l5.4 3.1-5.4 3.1z"/></svg>';
 
+// APPS SCRIPT DO PORTAL DA MÍDIA (passo a passo em apps-script/LEIA-ME.md).
+// A parte pública dele dá os banners dos cultos (agenda.html) e as fotos dos cultos (fotos.html e a página inicial).
+const API_MIDIA = "https://script.google.com/macros/s/AKfycbxPpciahsKz8OoAl0oBLex7PUzx5WXROlrsT2Y7mIZPY3tG5WbMUXEbuTV-yZtGkRZrlA/exec";
+
+// Endereço de cada álbum de fotos dentro de fotos.html: "2026-11-29-culto-da-familia"
+const idDoAlbum = (data, culto) => `${data}-${normalizar(culto).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+
+// "2026-12-01 18:00" (hora de Brasília, como o Apps Script grava) -> Date
+const dataDoTexto = (texto) => new Date(`${texto.replace(" ", "T")}:00-03:00`);
+
 // PLANILHA DA AGENDA: precisa estar compartilhada como "Qualquer pessoa com o link pode ver".
 const PLANILHA_ID = "1W-44JHBbi8hxsPrDh14T-W76qqavTwYkMUBf5EdHcVQ";
 const PLANILHA_CSV = `https://docs.google.com/spreadsheets/d/${PLANILHA_ID}/gviz/tq?tqx=out:csv`;

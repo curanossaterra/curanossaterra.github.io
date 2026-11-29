@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fotos do culto | Portal da Cura</title>
+<meta name="description" content="Fotos dos cultos da igreja Cura Nossa Terra. Ficam disponíveis por 48 horas depois de cada culto.">
+<meta name="theme-color" content="#0f1a2b">
+<script>try{if(localStorage.getItem("tema")==="claro")document.documentElement.dataset.tema="claro"}catch(e){}</script>
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<!-- prévia ao compartilhar o link (WhatsApp, Instagram, Facebook) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Portal da Cura">
+<meta name="application-name" content="Portal da Cura">
+<meta name="apple-mobile-web-app-title" content="Portal da Cura">
+<meta property="og:title" content="Fotos do culto | Portal da Cura">
+<meta property="og:description" content="As fotos do culto já estão no Portal da Cura. Ficam disponíveis só por 48 horas!">
+<meta property="og:url" content="https://curanossaterra.github.io/fotos.html">
+<meta property="og:image" content="https://curanossaterra.github.io/img/compartilhar.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo da igreja Cura Nossa Terra">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fundo: #0f1a2b;       /* azul-marinho escuro */
+    --fundo-2: #1b2f4d;
+    --botao: #f2ead8;       /* trigo claro */
+    --botao-texto: #0f1a2b;
+    --texto: #f2ead8;
+    --texto-suave: #aebbd0;
+    --destaque: #c9a463;    /* dourado do logo */
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    --respiro-topo: 32px;
+    font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(120% 60% at 50% 0%, var(--fundo-2), var(--fundo) 70%);
+    background-color: var(--fundo);
+    color: var(--texto);
+    padding: calc(env(safe-area-inset-top, 0px) + 32px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px);
+  }
+  main { max-width: 640px; margin: 0 auto; }
+  [hidden] { display: none !important; }
+
+  .voltar {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--texto-suave); text-decoration: none; font-size: 15px; font-weight: 600;
+  }
+  .voltar:hover { color: var(--texto); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--destaque); outline-offset: 3px; }
+
+  .logo {
+    display: block; width: min(110px, 32vw); aspect-ratio: 1; overflow: hidden;
+    margin: 8px auto 0; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 0 4px var(--fundo), 0 0 0 7px var(--destaque);
+  }
+  .logo img { display: block; width: 100%; height: 100%; transform: scale(1.25); }
+
+  h1 { margin-top: 24px; font-size: 28px; font-weight: 800; text-align: center; }
+  .frase { color: var(--texto-suave); margin-top: 8px; font-size: 15px; line-height: 1.5; text-align: center; }
+
+  .album { margin-top: 32px; scroll-margin-top: 24px; }
+  .album .dia { display: block; color: var(--destaque); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .album h2 { font-size: 22px; font-weight: 800; margin-top: 2px; }
+  .album .prazo { margin-top: 4px; font-size: 14px; color: var(--texto-suave); }
+  .album .prazo strong { color: var(--destaque); font-weight: 600; }
+  .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 14px; }
+  .grade button {
+    display: block; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden;
+    background: var(--fundo-2); cursor: zoom-in;
+  }
+  .grade img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .grade button:active img { transform: scale(.97); }
+  @media (min-width: 560px) { .grade { grid-template-columns: repeat(4, 1fr); gap: 6px; } }
+
+  .aviso { margin-top: 32px; text-align: center; color: var(--texto-suave); font-size: 15px; line-height: 1.6; }
+  .aviso a { color: var(--destaque); font-weight: 600; }
+
+  /* VER A FOTO: tela cheia, com anterior/próxima, baixar e compartilhar */
+  .visor {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+    border: 0; background: #000; color: #fff;
+  }
+  .visor::backdrop { background: #000; }
+  .visor[open] { display: flex; flex-direction: column; }
+  .visor .barra-topo {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; font-size: 14px; color: #ccc;
+  }
+  .visor .palco { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; touch-action: pan-y pinch-zoom; }
+  .visor .palco img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; }
+  .visor .seta {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
+    display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0;
+    background: rgba(0,0,0,.5); color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
+  }
+  .visor .seta:disabled { opacity: 0; pointer-events: none; }
+  .visor .anterior { left: 10px; }
+  .visor .proxima { right: 10px; }
+  .visor .fechar {
+    width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; padding: 0;
+    background: rgba(255,255,255,.12); color: #fff; font-family: inherit; font-size: 24px; line-height: 1; cursor: pointer;
+  }
+  .visor .acoes {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); max-width: 520px; width: 100%; margin: 0 auto;
+  }
+  .visor .acoes button {
+    display: flex; justify-content: center; align-items: center; gap: 8px; padding: 14px 16px;
+    border: 0; border-radius: 999px; cursor: pointer; font: 600 16px/1.2 inherit; font-family: inherit;
+    background: var(--botao); color: var(--botao-texto);
+  }
+  .visor .acoes .baixar { background: var(--destaque); color: #0f1a2b; }
+  .visor .acoes svg { width: 20px; height: 20px; }
+  .visor .status { min-height: 18px; padding: 0 14px; text-align: center; font-size: 13px; color: #ccc; }
+
+  footer { margin-top: 48px; font-size: 13px; color: var(--texto-suave); text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="index.html" data-clique="Fotos: Voltar">&larr; Voltar</a>
+
+  <span class="logo"><img alt="Cura Nossa Terra" src="img/igreja.webp"></span>
+
+  <h1>Fotos do culto</h1>
+  <p class="frase">Reviva os momentos com a gente. Toque numa foto para ver, baixar ou compartilhar.</p>
+
+  <div id="albuns"></div>
+  <p class="aviso" id="aviso" role="status">Carregando as fotos…</p>
+
+  <dialog class="visor" id="visor" aria-label="Foto">
+    <div class="barra-topo">
+      <span id="visorTitulo"></span>
+      <button class="fechar" id="visorFechar" type="button" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="palco" id="palco">
+      <img id="visorImg" alt="">
+      <button class="seta anterior" id="anterior" type="button" aria-label="Foto anterior">&lsaquo;</button>
+      <button class="seta proxima" id="proxima" type="button" aria-label="Próxima foto">&rsaquo;</button>
+    </div>
+    <p class="status" id="visorStatus" role="status"></p>
+    <div class="acoes">
+      <button class="baixar" id="baixar" type="button" data-clique="Fotos: Baixar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Baixar
+      </button>
+      <button id="compartilhar" type="button" data-clique="Fotos: Compartilhar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        Compartilhar
+      </button>
+    </div>
+  </dialog>
+
+  <footer>Desenvolvido por Jhow Silva © 2026 | Todos os direitos reservados.</footer>
+</main>
+
+<script src="comum.js"></script>
+<script>
+  // FOTOS DOS CULTOS: a Mídia envia pelo Portal da Mídia (aba Fotos); aqui aparecem os álbuns que estão no ar.
+  // Cada álbum fica 48h depois do culto. Depois some daqui, mas as fotos continuam guardadas no Drive da igreja.
+  // Endereço com # leva direto ao álbum: fotos.html#2026-11-29-culto-da-familia
+  const DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const $ = (id) => document.getElementById(id);
+  const foto = (id, tamanho) => `https://lh3.googleusercontent.com/d/${id}=${tamanho}`;
+
+  function criar(tag, props = {}, ...filhos) {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    filhos.flat().forEach((f) => { if (f != null && f !== false) n.append(f); });
+    return n;
+  }
+  const dataDe = (texto) => { const [a, m, d] = texto.split("-").map(Number); return new Date(a, m - 1, d); };
+  const diaMes = (d) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  function formatarHora(texto) {
+    const m = (texto || "").match(/^(\d{1,2}):(\d{2})/);
+    return m ? `${Number(m[1])}h${m[2] === "00" ? "" : m[2]}` : "";
+  }
+  // "2026-12-01 18:00" -> "terça, 01/12 às 18h" (ou "hoje às 18h" / "amanhã às 18h")
+  function ateQuando(texto) {
+    const [data, hora] = texto.split(" ");
+    const d = dataDe(data);
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const dias = Math.round((d - hoje) / 86400000);
+    const dia = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `${DIAS_SEMANA[d.getDay()].toLowerCase()}, ${diaMes(d)}`;
+    return `${dia} às ${formatarHora(hora)}`;
+  }
+
+  let albuns = [];
+  async function carregar() {
+    try {
+      const r = await fetch(`${API_MIDIA}?fotos=1`);
+      const j = await r.json();
+      // confere também aqui, para não mostrar um álbum que acabou de vencer
+      albuns = (j.fotos || []).filter((a) => dataDoTexto(a.ate) > new Date() && a.fotos.length);
+    } catch {
+      $("aviso").textContent = "Não foi possível carregar as fotos agora. Tente de novo em instantes.";
+      return;
+    }
+    if (!albuns.length) {
+      $("aviso").replaceChildren(
+        "Nenhuma foto por aqui agora. As fotos de cada culto aparecem logo depois dele e ficam disponíveis por 48 horas.",
+        criar("br"), criar("br"),
+        criar("a", { href: "agenda.html", textContent: "Ver a agenda" }), " · ",
+        criar("a", { href: "https://instagram.com/curanossaterra", textContent: "Seguir no Instagram" }),
+      );
+      return;
+    }
+    $("aviso").hidden = true;
+    $("albuns").replaceChildren(...albuns.map((a) => {
+      const d = dataDe(a.data);
+      return criar("section", { className: "album", id: idDoAlbum(a.data, a.culto) },
+        criar("span", { className: "dia", textContent: [`${DIAS_SEMANA[d.getDay()]}, ${diaMes(d)}`, formatarHora(a.hora)].filter(Boolean).join(" · ") }),
+        criar("h2", { textContent: a.culto }),
+        criar("p", { className: "prazo" },
+          `${a.fotos.length === 1 ? "1 foto" : `${a.fotos.length} fotos`} · Disponíveis até `,
+          criar("strong", { textContent: ateQuando(a.ate) })),
+        criar("div", { className: "grade" }, a.fotos.map((id, i) => {
+          const b = criar("button", { type: "button", onclick: () => abrir(a, i) },
+            criar("img", { src: foto(id, "w400"), alt: `Foto ${i + 1} de ${a.culto}`, loading: i < 12 ? "eager" : "lazy" }));
+          b.dataset.clique = `Fotos: abrir (${a.culto})`;
+          return b;
+        })),
+      );
+    }));
+    // veio pelo link de um álbum: vai direto nele
+    if (location.hash) {
+      const alvo = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (alvo) alvo.scrollIntoView();
+    }
+  }
+  carregar();
+
+  // ---------------------------------------------------------------------------
+  // VISOR
+  const visor = $("visor");
+  let albumAberto = null, indice = 0, baixando = null;
+
+  function abrir(a, i) {
+    albumAberto = a;
+    mostrar(i);
+    if (!visor.open) visor.showModal();
+  }
+
+  function mostrar(i) {
+    const a = albumAberto;
+    indice = Math.max(0, Math.min(a.fotos.length - 1, i));
+    const id = a.fotos[indice];
+    $("visorImg").src = foto(id, "w1600");
+    $("visorImg").alt = `Foto ${indice + 1} de ${a.culto}`;
+    $("visorTitulo").textContent = `${a.culto} · ${indice + 1} de ${a.fotos.length}`;
+    $("anterior").disabled = indice === 0;
+    $("proxima").disabled = indice === a.fotos.length - 1;
+    $("visorStatus").textContent = "";
+    // já baixa a foto em tamanho original: no iPhone o compartilhar precisa acontecer logo após o toque
+    baixando = fetch(foto(id, "s0")).then((r) => {
+      if (!r.ok) throw new Error(r.status);
+      return r.blob();
+    });
+    baixando.catch(() => {});
+    // a próxima já fica carregada, para passar sem esperar
+    if (indice + 1 < a.fotos.length) new Image().src = foto(a.fotos[indice + 1], "w1600");
+  }
+
+  async function arquivoAtual() {
+    const blob = await baixando;
+    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const nome = `Cura Nossa Terra - ${albumAberto.culto} ${albumAberto.data} - ${indice + 1}.${ext}`.replace(/[\\/:*?"<>|]/g, "");
+    return new File([blob], nome, { type: blob.type });
+  }
+
+  $("baixar").addEventListener("click", async () => {
+    $("visorStatus").textContent = "Preparando…";
+    try {
+      const arquivo = await arquivoAtual();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(arquivo);
+      a.download = arquivo.name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      $("visorStatus").textContent = "Foto baixada!";
+    } catch {
+      $("visorStatus").textContent = "Não foi possível baixar agora. Tente de novo.";
+    }
+  });
+
+  $("compartilhar").addEventListener("click", async () => {
+    const a = albumAberto;
+    const texto = `${a.culto} · Cura Nossa Terra\nMais fotos no Portal da Cura: ${location.origin}${location.pathname}#${idDoAlbum(a.data, a.culto)}`;
+    try {
+      $("visorStatus").textContent = "Preparando…";
+      const arquivo = await arquivoAtual();
+      $("visorStatus").textContent = "";
+      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+        // celular: compartilha a própria foto (WhatsApp, Instagram, "Salvar imagem" no iPhone…)
+        await navigator.share({ files: [arquivo], text: texto });
+      } else if (navigator.share) {
+        await navigator.share({ title: a.culto, text: texto });
+      } else {
+        await navigator.clipboard.writeText(texto);
+        $("visorStatus").textContent = "Link copiado. É só colar e enviar!";
+      }
+    } catch (erro) {
+      $("visorStatus").textContent = erro.name === "AbortError" ? "" : "Não foi possível compartilhar agora.";
+    }
+  });
+
+  $("anterior").addEventListener("click", () => mostrar(indice - 1));
+  $("proxima").addEventListener("click", () => mostrar(indice + 1));
+  $("visorFechar").addEventListener("click", () => visor.close());
+  visor.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft") mostrar(indice - 1);
+    if (ev.key === "ArrowRight") mostrar(indice + 1);
+  });
+  // arrastar para o lado passa a foto
+  let toqueX = null;
+  $("palco").addEventListener("touchstart", (ev) => { toqueX = ev.touches.length === 1 ? ev.touches[0].clientX : null; }, { passive: true });
+  $("palco").addEventListener("touchend", (ev) => {
+    if (toqueX === null) return;
+    const dx = ev.changedTouches[0].clientX - toqueX;
+    toqueX = null;
+    if (Math.abs(dx) > 50) mostrar(indice + (dx < 0 ? 1 : -1));
+  });
+</script>
+</body>
+</html>

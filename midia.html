@@ -287,6 +287,20 @@
   .acoes-evento .link-suave { text-align: center; }
   .online { color: var(--ok) !important; font-weight: 600; }
 
+  /* fotos dos cultos */
+  .fotos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 12px; }
+  .fotos-grade .foto { position: relative; }
+  .fotos-grade .foto > button:first-child { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--fundo); cursor: zoom-in; }
+  .fotos-grade img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .fotos-grade .tirar {
+    position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; display: grid; place-items: center;
+    padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+  }
+  .album summary { cursor: pointer; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--destaque); }
+  .album .compartilhar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .fora { color: var(--texto-suave) !important; }
+  #fotosOutro { display: grid; gap: 8px; margin-top: 8px; }
+
   @media (prefers-reduced-motion: reduce) { .conteudo { transition: none; } }
 </style>
 </head>
@@ -326,6 +340,7 @@
         <button type="button" role="tab" data-secao="minhas" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Início<span class="contador" id="contaTarefas" hidden></span></button>
         <button type="button" role="tab" data-secao="escala" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Escala</button>
         <button type="button" role="tab" data-secao="eventos" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Eventos<span class="contador" id="contaPendencias" hidden></span></button>
+        <button type="button" role="tab" data-secao="fotos" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Fotos</button>
         <button type="button" role="tab" data-secao="visitas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Estatísticas</button>
         <button type="button" role="tab" data-secao="tarefas" aria-selected="false" id="abaTarefas" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12l2 2 4-4"/></svg>Tarefas</button>
         <button type="button" role="tab" data-secao="equipe" aria-selected="false" id="abaLider" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Equipe</button>
@@ -363,6 +378,25 @@
 
       <section data-painel="eventos" hidden>
         <ul class="lista" id="listaEventos"></ul>
+      </section>
+
+      <section data-painel="fotos" hidden>
+        <div class="cartao">
+          <h2>Enviar fotos do culto</h2>
+          <p class="sub">Ficam guardadas na <a class="link-suave" id="linkPastaFotos" target="_blank" rel="noopener" style="padding:2px 8px">pasta do Drive</a> e aparecem no Portal da Cura por 48h depois do culto.</p>
+          <label class="sub" style="display:block;margin-top:12px">De qual culto ou evento?
+            <select class="campo" id="fotosCulto" style="margin-top:6px"></select>
+          </label>
+          <div id="fotosOutro" hidden>
+            <input class="campo" id="fotosOutroNome" placeholder="Nome do evento (ex.: Batismo)" maxlength="80">
+            <input class="campo" id="fotosOutroData" type="date">
+          </div>
+          <div class="enviar-banner">
+            <label><input type="file" id="fotosArquivos" accept="image/*" multiple><span class="principal">Escolher fotos</span></label>
+            <p class="dica-campo" id="fotosSituacao">Pode escolher várias de uma vez, no celular ou no computador.</p>
+          </div>
+        </div>
+        <ul class="lista" id="listaAlbuns"></ul>
       </section>
 
       <section data-painel="visitas" hidden>
@@ -549,7 +583,7 @@
 <script src="visitas.js"></script>
 <script>
   // LIGAÇÃO COM O GOOGLE (passo a passo em apps-script/LEIA-ME.md)
-  const API = "https://script.google.com/macros/s/AKfycbxPpciahsKz8OoAl0oBLex7PUzx5WXROlrsT2Y7mIZPY3tG5WbMUXEbuTV-yZtGkRZrlA/exec"; // endereço do Apps Script implantado (termina em /exec)
+  const API = API_MIDIA; // endereço do Apps Script implantado (fica no comum.js)
   const CLIENT_ID = "40038838902-r4jcn68bgja5bs7jb4q13ekur1s69kr3.apps.googleusercontent.com"; // código do cliente OAuth (termina em .apps.googleusercontent.com)
   // pasta do Drive onde ficam os banners (o envio pelo portal salva aqui sozinho)
   const PASTA_BANNERS = "https://drive.google.com/drive/folders/1DaQeI7zVccO5z1eIeX5PmqsRyU8najSt";
@@ -655,6 +689,8 @@
     dados = null;
     cofre = [];
     $("listaCofre").replaceChildren();
+    albuns = null;
+    $("listaAlbuns").replaceChildren();
     try { localStorage.removeItem(CHAVE_LOGIN); } catch {}
     if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
     $("telaPortal").hidden = true;
@@ -1043,12 +1079,13 @@
   // A arte vai para o Drive do jeito que está (qualidade original, para baixar depois).
   // Só converte o que o site não mostra ou o que é grande demais: vira JPG de alta qualidade (até 3000 px).
   // O site continua leve: a agenda pede ao Google uma versão menor só para exibir.
-  async function prepararImagem(arquivo) {
-    if (["image/jpeg", "image/png", "image/webp"].includes(arquivo.type) && arquivo.size <= 8 * 1024 * 1024) {
+  // (as fotos dos cultos usam limites maiores: até 15 MB sem mexer e 4000 px quando precisa converter)
+  async function prepararImagem(arquivo, { limiteMB = 8, lado = 3000 } = {}) {
+    if (["image/jpeg", "image/png", "image/webp"].includes(arquivo.type) && arquivo.size <= limiteMB * 1024 * 1024) {
       return { base64: await lerBase64(arquivo), tipo: arquivo.type };
     }
     const foto = await createImageBitmap(arquivo);
-    const escala = Math.min(1, 3000 / Math.max(foto.width, foto.height));
+    const escala = Math.min(1, lado / Math.max(foto.width, foto.height));
     const tela = criar("canvas", { width: Math.round(foto.width * escala), height: Math.round(foto.height * escala) });
     const ctx = tela.getContext("2d");
     ctx.fillStyle = "#fff"; // fundo branco no lugar da transparência do PNG
@@ -1463,8 +1500,208 @@
   $("janelaSenha").addEventListener("close", () => { $("senhaSenha").value = ""; });
 
   // ---------------------------------------------------------------------------
+  // FOTOS DOS CULTOS: a equipe envia aqui; os membros veem no Portal da Cura (fotos.html) por 48h.
+  // Os álbuns vêm à parte (pedido "fotos"), só quando a aba é aberta: ler as pastas do Drive leva um tempinho.
+  const SITE = "https://curanossaterra.github.io/";
+  var albuns = null; // var: sair() pode limpar antes desta linha rodar
+  let ocasioesDasFotos = [];
+
+  // "2026-12-01 18:00" -> "TER, 01/12 às 18h"
+  const quandoTexto = (texto) => { const [d, h] = texto.split(" "); return `${rotuloDia(d)} às ${formatarHora(h)}`; };
+  const linkDoAlbum = (a) => `${SITE}fotos.html#${idDoAlbum(a.data, a.culto)}`;
+
+  // Cultos e eventos dos últimos 7 dias (até hoje), o mais recente que já começou fica escolhido.
+  function ocasioesRecentes() {
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const inicio = new Date(hoje); inicio.setDate(inicio.getDate() - 7);
+    const de = iso(inicio), ate = iso(hoje);
+    const porChave = new Map();
+    const juntar = (o) => {
+      const chave = `${o.data}|${normalizar(o.nome)}`;
+      if (o.data >= de && o.data <= ate && !porChave.has(chave)) porChave.set(chave, o);
+    };
+    // primeiro os álbuns que já existem (assim o nome fica igual ao que já está no Drive)
+    (albuns || []).forEach((a) => juntar({ data: a.data, hora: a.hora, nome: a.culto }));
+    for (const d = new Date(inicio); d <= hoje; d.setDate(d.getDate() + 1)) {
+      CULTOS.forEach((c) => {
+        if (c.dia === d.getDay() && (!c.primeiroDomingo || d.getDate() <= 7)) {
+          juntar({ data: iso(d), hora: `${String(c.hora).padStart(2, "0")}:${String(c.minuto).padStart(2, "0")}`, nome: c.nome });
+        }
+      });
+    }
+    dados.eventos.forEach((e) => { if (e.data) juntar({ data: e.data, hora: /^\d{2}:\d{2}$/.test(e.hora) ? e.hora : "", nome: arrumarTexto(e.evento) }); });
+    [...(dados.historico || []), ...dados.escala].forEach((l) => juntar({ data: l.data, hora: "", nome: l.nome }));
+    return [...porChave.values()].sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+  }
+
+  function desenharEscolhaDoCulto() {
+    const anterior = $("fotosCulto").value;
+    ocasioesDasFotos = ocasioesRecentes();
+    const agora = new Date();
+    const jaComecou = ocasioesDasFotos.findIndex((o) => new Date(`${o.data}T${o.hora || "00:00"}`) <= agora);
+    $("fotosCulto").replaceChildren(
+      ...ocasioesDasFotos.map((o, i) => criar("option", { value: String(i), textContent: `${o.nome} (${rotuloDia(o.data, o.hora)})` })),
+      criar("option", { value: "outro", textContent: "Outro evento…" }),
+    );
+    const manter = [...$("fotosCulto").options].some((op) => op.value === anterior);
+    $("fotosCulto").value = manter && anterior ? anterior : jaComecou >= 0 ? String(jaComecou) : "outro";
+    $("fotosOutro").hidden = $("fotosCulto").value !== "outro";
+    $("fotosOutroData").max = iso(new Date());
+  }
+  $("fotosCulto").addEventListener("change", () => { $("fotosOutro").hidden = $("fotosCulto").value !== "outro"; });
+
+  async function abrirFotos() {
+    desenharEscolhaDoCulto();
+    if (!albuns) $("listaAlbuns").replaceChildren(criar("li", { className: "vazio", textContent: "Buscando os álbuns…" }));
+    try {
+      receberAlbuns(await pedir("fotos"));
+    } catch (e) {
+      $("listaAlbuns").replaceChildren(criar("li", { className: "vazio erro", textContent: e.message }));
+    }
+  }
+
+  function receberAlbuns(resposta) {
+    albuns = resposta.albuns || [];
+    if (resposta.pastaFotos) $("linkPastaFotos").href = resposta.pastaFotos;
+    desenharEscolhaDoCulto();
+    desenharAlbuns();
+  }
+
+  async function mexerNoAlbum(acao, a, extra, aviso) {
+    try {
+      receberAlbuns(await pedir(acao, { data: a.data, culto: a.culto, ...extra }));
+      avisar(aviso);
+    } catch (e) {
+      avisar(e.message, true);
+    }
+  }
+
+  function verFoto(a, f) {
+    $("verTitulo").textContent = a.culto;
+    $("verQuem").textContent = [rotuloDia(a.data, a.hora), f.enviadoPor ? `Enviada por ${f.enviadoPor}` : ""].filter(Boolean).join(" · ");
+    $("verImagem").src = `https://lh3.googleusercontent.com/d/${f.id}=w1600`;
+    $("verImagem").alt = `Foto de ${a.culto}`;
+    $("verBaixar").href = `https://drive.google.com/uc?export=download&id=${f.id}`;
+    $("janelaVer").showModal();
+  }
+
+  function mensagemWhatsApp(a) {
+    return `📸 As fotos do ${a.culto} (${rotuloDia(a.data).split(", ")[1]}) já estão no Portal da Cura!\n`
+      + `Ficam disponíveis só até ${quandoTexto(a.ate).toLowerCase()}. Corre lá para ver e baixar:\n${linkDoAlbum(a)}`;
+  }
+
+  function desenharAlbuns() {
+    const lider = dados.eu.coordenador;
+    if (!albuns.length) {
+      $("listaAlbuns").replaceChildren(criar("li", { className: "vazio", textContent: "Nenhum álbum nas últimas 3 semanas. Envie as fotos do culto aí em cima." }));
+      return;
+    }
+    $("listaAlbuns").replaceChildren(...albuns.map((a) => {
+      const n = a.fotos.length;
+      const situacao = !n ? { texto: "Sem fotos ainda", classe: "fora" }
+        : a.noAr ? { texto: `● No Portal da Cura até ${quandoTexto(a.ate)}`, classe: "online" }
+        : { texto: `Fora do Portal da Cura desde ${quandoTexto(a.fechadoEm || a.ate)}. As fotos continuam guardadas no Drive.`, classe: "fora" };
+      const podeTirar = (f) => lider || mesmoNome(f.enviadoPor, dados.eu.nome);
+      return criar("li", { className: "item album" },
+        criar("div", { className: "topo" },
+          criar("div", {},
+            criar("span", { className: "dia", textContent: rotuloDia(a.data, a.hora) }),
+            criar("strong", { textContent: a.culto }),
+            criar("small", { textContent: n === 1 ? "1 foto" : `${n} fotos` }),
+            criar("small", { className: situacao.classe, textContent: situacao.texto }),
+          ),
+          criar("div", { className: "acoes-evento" },
+            criar("a", { className: "link-suave", href: a.pasta, target: "_blank", rel: "noopener", textContent: "Drive" }),
+            lider && n ? criar("button", {
+              type: "button", className: a.noAr ? "link-suave perigo" : "link-suave",
+              textContent: a.noAr ? "Tirar do ar" : "Liberar 48h",
+              onclick: () => {
+                if (a.noAr && !confirm(`Tirar as fotos de "${a.culto}" do Portal da Cura agora? Elas continuam guardadas no Drive.`)) return;
+                mexerNoAlbum(a.noAr ? "fecharAlbum" : "liberarAlbum", a, {},
+                  a.noAr ? "Álbum tirado do Portal da Cura." : "Álbum de volta ao Portal da Cura por 48h.");
+              },
+            }) : null,
+          ),
+        ),
+        a.noAr && n ? criar("div", { className: "compartilhar" },
+          criar("button", { type: "button", className: "principal", textContent: "Copiar mensagem", onclick: () => copiar(mensagemWhatsApp(a), "Mensagem com o link") }),
+          criar("a", { className: "link-suave", href: `https://wa.me/?text=${encodeURIComponent(mensagemWhatsApp(a))}`, target: "_blank", rel: "noopener", textContent: "Enviar no WhatsApp" }),
+        ) : null,
+        // as miniaturas só abrem enquanto o álbum está no ar (depois o link das fotos é fechado)
+        a.noAr && n ? criar("details", {},
+          criar("summary", { textContent: "Ver as fotos" }),
+          criar("div", { className: "fotos-grade" }, a.fotos.map((f) => criar("div", { className: "foto" },
+            criar("button", { type: "button", onclick: () => verFoto(a, f) },
+              criar("img", { src: `https://lh3.googleusercontent.com/d/${f.id}=w300`, alt: `Foto de ${a.culto}`, loading: "lazy" })),
+            podeTirar(f) ? criar("button", {
+              type: "button", className: "tirar", textContent: "×", title: "Excluir esta foto",
+              onclick: () => { if (confirm("Excluir esta foto? Ela vai para a lixeira do Drive.")) mexerNoAlbum("excluirFoto", a, { id: f.id }, "Foto excluída."); },
+            }) : null,
+          ))),
+        ) : null,
+      );
+    }));
+  }
+
+  // Envia as fotos uma por uma (a primeira cria o álbum; depois vão 3 de cada vez, para ser mais rápido).
+  $("fotosArquivos").addEventListener("change", async () => {
+    const arquivos = [...$("fotosArquivos").files];
+    $("fotosArquivos").value = "";
+    if (!arquivos.length) return;
+    const situacao = $("fotosSituacao");
+    situacao.classList.remove("erro");
+    let alvo;
+    if ($("fotosCulto").value === "outro") {
+      const nome = $("fotosOutroNome").value.trim();
+      const data = $("fotosOutroData").value;
+      if (!nome || !data) { situacao.classList.add("erro"); situacao.textContent = "Escreva o nome e a data do evento."; return; }
+      alvo = { data, hora: "", nome };
+    } else {
+      alvo = ocasioesDasFotos[Number($("fotosCulto").value)];
+    }
+    const total = arquivos.length;
+    let prontas = 0;
+    const falhas = [];
+    let ultimoErro = "";
+    const mostrar = () => processando(`Enviando fotos… ${prontas + falhas.length} de ${total}`, `${alvo.nome}. Não feche esta tela até terminar.`);
+    mostrar();
+    const enviarUma = async (arquivo) => {
+      if (!token) return; // a entrada expirou no meio do caminho
+      try {
+        let imagem;
+        try { imagem = await prepararImagem(arquivo, { limiteMB: 15, lado: 4000 }); } catch {
+          throw new Error("Não consegui abrir esse arquivo. Use fotos JPG ou PNG.");
+        }
+        await pedir("enviarFoto", { data: alvo.data, culto: alvo.nome, hora: alvo.hora, nome: arquivo.name, base64: imagem.base64, tipo: imagem.tipo });
+        prontas++;
+      } catch (e) {
+        falhas.push(arquivo.name);
+        ultimoErro = e.message;
+      }
+      mostrar();
+    };
+    try {
+      await enviarUma(arquivos[0]);
+      const fila = arquivos.slice(1);
+      await Promise.all([1, 2, 3].map(async () => { while (fila.length) await enviarUma(fila.shift()); }));
+    } finally {
+      fimProcessando();
+    }
+    if (falhas.length) {
+      situacao.classList.add("erro");
+      situacao.textContent = `${prontas} de ${total} enviadas. Não foram: ${falhas.join(", ")}. (${ultimoErro}) Escolha essas de novo.`;
+    } else {
+      situacao.textContent = `${total === 1 ? "1 foto enviada" : `${total} fotos enviadas`} para ${alvo.nome}.`;
+    }
+    if (prontas) {
+      avisar("Fotos enviadas! No álbum, use \"Copiar mensagem\" ou \"Enviar no WhatsApp\" para avisar a igreja.");
+      abrirFotos();
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // NAVEGAÇÃO E BOTÕES
-  const TITULOS = { minhas: "Início", escala: "Escala", eventos: "Eventos", visitas: "Estatísticas do Portal da Cura", tarefas: "Tarefas da equipe", equipe: "Equipe da Mídia", cofre: "Cofre de senhas" };
+  const TITULOS = { minhas: "Início", escala: "Escala", eventos: "Eventos", fotos: "Fotos dos cultos", visitas: "Estatísticas do Portal da Cura", tarefas: "Tarefas da equipe", equipe: "Equipe da Mídia", cofre: "Cofre de senhas" };
   function mostrarSecao(nome) {
     document.querySelectorAll(".menu button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.secao === nome)));
     $("tituloSecao").textContent = TITULOS[nome];
@@ -1472,6 +1709,7 @@
     document.querySelectorAll("[data-painel]").forEach((p) => { p.hidden = p.dataset.painel !== nome; });
     avisar("");
     if (nome === "visitas") Visitas.abrir();
+    if (nome === "fotos") abrirFotos();
     if (nome === "cofre") abrirCofre(); else $("listaCofre").replaceChildren(); // ao sair do cofre, as senhas somem da tela
   }
   document.querySelectorAll(".menu button").forEach((b) => b.addEventListener("click", () => mostrarSecao(b.dataset.secao)));
@@ -1480,6 +1718,7 @@
   $("maisSemanas").addEventListener("click", () => { semanas += 6; desenhar(); });
   $("atualizar").addEventListener("click", () => {
     if (!document.querySelector('[data-painel="visitas"]').hidden) Visitas.carregar();
+    if (!document.querySelector('[data-painel="fotos"]').hidden) abrirFotos();
     api("dados").then(() => avisar("Atualizado.")).catch((e) => avisar(e.message, true));
   });
   $("sair").addEventListener("click", () => sair());
