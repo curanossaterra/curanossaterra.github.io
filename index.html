@@ -73,7 +73,24 @@
     text-decoration: none; transition: transform .12s ease;
   }
   .btn:active { transform: scale(.97); }
-  .btn[hidden] { display: none; }
+
+  /* FOTOS DO CULTO: um cartão só (mesmo com vários cultos no ar), com 3 miniaturas */
+  .fotos { display: block; margin: 0 0 22px; padding: 10px 10px 14px; border-radius: 22px; text-align: left;
+    color: var(--texto); text-decoration: none; background: rgba(201,164,99,.10); border: 1px solid rgba(201,164,99,.55);
+    transition: transform .12s ease; }
+  .fotos[hidden] { display: none; }
+  .fotos:active { transform: scale(.98); }
+  .fotos .faixa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-radius: 14px; overflow: hidden; }
+  .fotos .faixa img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--fundo-2); }
+  .fotos .texto { display: flex; align-items: center; gap: 12px; padding: 12px 6px 0; }
+  .fotos .texto > span:first-child { flex: 1; min-width: 0; }
+  .fotos .selo { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--destaque); color: #0f1a2b;
+    font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .fotos strong { display: block; margin-top: 6px; font-size: 19px; font-weight: 800; }
+  .fotos small { display: block; margin-top: 2px; font-size: 14px; color: var(--texto-suave); }
+  .fotos .seta { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+    background: var(--destaque); color: #0f1a2b; font-size: 24px; font-weight: 800; line-height: 1; }
+  @media (prefers-reduced-motion: reduce) { .fotos { transition: none; } }
   .btn.principal { background: var(--destaque); font-size: 21px; }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--destaque); outline-offset: 3px; }
 
@@ -139,6 +156,15 @@
     </a>
   </nav>
 
+  <!-- FOTOS DO CULTO: só aparece quando há fotos no ar (enviadas pelo Portal da Mídia, ficam 48h) -->
+  <a class="fotos" href="fotos.html" id="cartaoFotos" data-clique="Botão: Fotos do culto" hidden>
+    <span class="faixa" id="fotosFaixa"></span>
+    <span class="texto">
+      <span><span class="selo">Novo</span><strong id="fotosTitulo">Fotos do culto</strong><small id="fotosDetalhe"></small></span>
+      <span class="seta" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+    </span>
+  </a>
+
   <div class="links">
     <button class="btn principal" id="btnOfertar" type="button" data-clique="Botão: Ofertar">Ofertar com alegria (PIX)</button>
 
@@ -147,8 +173,6 @@
     <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=R.+Santo+Ant%C3%B4nio+de+Entre+Rios%2C+118+-+Jardim+Carolina%2C+S%C3%A3o+Paulo+-+SP%2C+08151-400" data-clique="Botão: Como chegar">Como chegar</a>
     <a class="btn" href="https://www.youtube.com/@CuraNossaTerra/live" data-clique="Botão: Cultos ao vivo">Cultos ao vivo</a>
     <a class="btn" href="agenda.html" data-clique="Botão: Agenda">Agenda</a>
-    <!-- só aparece quando há fotos de culto no ar (enviadas pelo Portal da Mídia, ficam 48h) -->
-    <a class="btn" href="fotos.html" id="btnFotos" data-clique="Botão: Fotos do culto" hidden>Fotos do culto</a>
   </div>
 
   <p class="pastores"><strong>Pastores líderes</strong>Claudionor G. &amp; Atalia de S.</p>
@@ -235,17 +259,44 @@ Criado com dedicação, criatividade e tecnologia.</footer>
   // toque fora da imagem também fecha
   zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
 
-  // FOTOS DO CULTO: o botão aparece enquanto houver algum álbum no ar
+  // FOTOS DO CULTO: o cartão aparece enquanto houver algum álbum no ar.
+  // Um cartão só: mostra o culto mais recente e, se houver mais, "e mais N".
   fetch(`${API_MIDIA}?fotos=1`)
     .then((r) => r.json())
     .then((j) => {
       const noAr = (j.fotos || []).filter((a) => dataDoTexto(a.ate) > new Date() && a.fotos.length);
       if (!noAr.length) return;
-      const botao = document.getElementById("btnFotos");
-      botao.textContent = `Fotos do culto · ${noAr[0].culto}`;
-      botao.hidden = false;
+      const [primeiro] = noAr;
+      // 3 miniaturas: do álbum mais recente (e dos outros, se ele tiver menos de 3)
+      const ids = noAr.flatMap((a) => a.fotos).slice(0, 3);
+      document.getElementById("fotosFaixa").replaceChildren(...ids.map((id) => {
+        const img = document.createElement("img");
+        img.src = `https://lh3.googleusercontent.com/d/${id}=w300`;
+        img.alt = "";
+        return img;
+      }));
+      document.getElementById("fotosFaixa").style.gridTemplateColumns = `repeat(${ids.length}, 1fr)`;
+      document.getElementById("fotosTitulo").textContent = `Fotos do ${primeiro.culto}`;
+      const mais = noAr.length - 1;
+      const total = noAr.reduce((n, a) => n + a.fotos.length, 0);
+      document.getElementById("fotosDetalhe").textContent = mais
+        ? `e mais ${mais === 1 ? "1 culto" : `${mais} cultos`} · ${total} fotos para ver e baixar`
+        : `${total === 1 ? "1 foto" : `${total} fotos`} · disponíveis até ${ateQuando(primeiro.ate)}`;
+      document.getElementById("cartaoFotos").hidden = false;
     })
-    .catch(() => {}); // sem resposta: o botão continua escondido
+    .catch(() => {}); // sem resposta: o cartão continua escondido
+
+  // "2026-12-01 18:00" -> "hoje às 18h" / "amanhã às 18h" / "terça às 18h"
+  function ateQuando(texto) {
+    const [data, hora] = texto.split(" ");
+    const [a, m, d] = data.split("-").map(Number);
+    const dia = new Date(a, m - 1, d);
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const dias = Math.round((dia - hoje) / 86400000);
+    const nome = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][dia.getDay()];
+    const [h, min] = hora.split(":");
+    return `${nome} às ${Number(h)}h${min === "00" ? "" : min}`;
+  }
 
 </script>
 </body>
