@@ -16,7 +16,7 @@
 const CLIENT_ID = "40038838902-r4jcn68bgja5bs7jb4q13ekur1s69kr3.apps.googleusercontent.com";
 const AGENDA_ID = "1W-44JHBbi8hxsPrDh14T-W76qqavTwYkMUBf5EdHcVQ";
 const FUSO = "America/Sao_Paulo";
-const PASTA_BANNERS = "1DaQeI7zVccO5z1eIeX5PmqsRyU8najSt";
+const PASTA_BANNERS = "1cvwejALpxighnGIs0XKmUmsZk069RzvB";
 // Chave do GoatCounter (só "Ler estatísticas"). Atenção: este arquivo é público no GitHub, então quem
 // achar a chave consegue ver os números de visitas. Para escondê-la, crie a propriedade GOATCOUNTER_CHAVE em
 // Configurações do projeto → Propriedades do script: ela vale mais que esta linha.
