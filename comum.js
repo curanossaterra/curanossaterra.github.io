@@ -7,13 +7,23 @@ const PAGINA_INTERNA = document.documentElement.dataset.pagina === "interna";
 
 // CULTOS FIXOS: único lugar para mudar os horários (aparecem na agenda e ligam a barra "ao vivo").
 // dia: 0 = domingo … 6 = sábado. primeiroDomingo: só no 1º domingo do mês.
+// foraDoPrimeiroDomingo: não acontece no 1º domingo do mês (dia de Santa Ceia, que fica no lugar).
 // aoVivo: true = é transmitido no YouTube (mostra o selo e liga a barra no horário).
 // Atenção: a frase da prévia de compartilhamento (og:description no index.html) também cita os horários.
 const CULTOS = [
   { nome: "Culto de Oração", dia: 5, hora: 20, minuto: 0 },
-  { nome: "Culto da Família", dia: 0, hora: 18, minuto: 0, aoVivo: true },
+  { nome: "Culto da Família", dia: 0, hora: 18, minuto: 0, aoVivo: true, foraDoPrimeiroDomingo: true },
   { nome: "Santa Ceia", dia: 0, hora: 9, minuto: 0, aoVivo: true, primeiroDomingo: true, obs: "Primeiro domingo do mês" },
 ];
+
+// O culto c acontece na data d? (dia da semana + regras do 1º domingo). Use sempre esta função.
+function cultoAcontece(c, d) {
+  const primeiroDomingo = d.getDay() === 0 && d.getDate() <= 7;
+  if (c.dia !== d.getDay()) return false;
+  if (c.primeiroDomingo && !primeiroDomingo) return false;
+  if (c.foraDoPrimeiroDomingo && primeiroDomingo) return false;
+  return true;
+}
 
 const LINK_AO_VIVO = "https://www.youtube.com/@CuraNossaTerra/live";
 const YOUTUBE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9l5.4 3.1-5.4 3.1z"/></svg>';
@@ -174,8 +184,7 @@ function horarioDoCulto(c) {
   function cultoAoVivo(agora) {
     if (new URLSearchParams(location.search).has("aovivo")) return { nome: "Culto" };
     const fixo = CULTOS.find((c) => {
-      if (!c.aoVivo || c.dia !== agora.getDay()) return false;
-      if (c.primeiroDomingo && agora.getDate() > 7) return false;
+      if (!c.aoVivo || !cultoAcontece(c, agora)) return false;
       const inicio = new Date(agora);
       inicio.setHours(c.hora, c.minuto, 0, 0);
       return dentroDaJanela(agora, inicio);

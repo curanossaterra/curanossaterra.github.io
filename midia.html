@@ -579,7 +579,7 @@
   </dialog>
 </main>
 
-<script src="comum.js?v=2026-11-29"></script>
+<script src="comum.js?v=2026-11-29b"></script>
 <script src="visitas.js"></script>
 <script>
   // LIGAÇÃO COM O GOOGLE (passo a passo em apps-script/LEIA-ME.md)
@@ -768,7 +768,7 @@
     };
     for (const d = new Date(hoje); d < limite; d.setDate(d.getDate() + 1)) {
       CULTOS.forEach((c) => {
-        if (c.dia === d.getDay() && (!c.primeiroDomingo || d.getDate() <= 7)) {
+        if (cultoAcontece(c, d)) {
           juntar({ data: iso(d), hora: `${String(c.hora).padStart(2, "0")}:${String(c.minuto).padStart(2, "0")}`, nome: c.nome });
         }
       });
@@ -979,7 +979,7 @@
     for (let i = 0; i < SEMANAS_CULTOS * 7; i++) {
       const d = new Date(hoje); d.setDate(d.getDate() + i);
       CULTOS.forEach((c) => {
-        if (c.dia !== d.getDay() || (c.primeiroDomingo && d.getDate() > 7)) return;
+        if (!cultoAcontece(c, d)) return;
         const data = iso(d);
         if (dados.eventos.some((e) => e.data === data)) return; // dia com evento da Ariane: o culto de rotina sai da lista
         const b = banners.find((x) => x.data === data && mesmoNome(x.culto, c.nome)) || {};
@@ -1524,7 +1524,7 @@
     (albuns || []).forEach((a) => juntar({ data: a.data, hora: a.hora, nome: a.culto }));
     for (const d = new Date(inicio); d <= hoje; d.setDate(d.getDate() + 1)) {
       CULTOS.forEach((c) => {
-        if (c.dia === d.getDay() && (!c.primeiroDomingo || d.getDate() <= 7)) {
+        if (cultoAcontece(c, d)) {
           juntar({ data: iso(d), hora: `${String(c.hora).padStart(2, "0")}:${String(c.minuto).padStart(2, "0")}`, nome: c.nome });
         }
       });
