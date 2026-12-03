@@ -490,11 +490,13 @@
             <button class="icone destaque" type="button" id="novoMembro" aria-label="Adicionar pessoa" title="Adicionar pessoa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></svg></button>
           </div>
           <p class="sub online" id="agoraNoPortal"></p>
+          <!-- atalho: o cartão da Administração fica no fim da lista, depois de toda a equipe -->
+          <button class="link-suave" type="button" id="irAdmins" style="margin-top:12px">Acesso à Administração do Portal da Cura ↓</button>
         </div>
         <ul class="lista" id="listaEquipe"></ul>
 
         <!-- quem cuida da agenda do site pela página admin.html (ex.: a Ariane) -->
-        <div class="cartao" style="margin-top:28px">
+        <div class="cartao" id="cartaoAdmins" style="margin-top:28px; scroll-margin-top:16px">
           <div class="cartao-topo">
             <div>
               <h2>Administração do Portal da Cura</h2>
@@ -1279,6 +1281,7 @@
     $("janelaAdmin").showModal();
   }
   $("novoAdmin").addEventListener("click", () => abrirAdmin(null));
+  $("irAdmins").addEventListener("click", () => $("cartaoAdmins").scrollIntoView({ behavior: "smooth" }));
 
   $("formAdmin").addEventListener("submit", async (ev) => {
     ev.preventDefault();
