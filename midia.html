@@ -210,6 +210,10 @@
   .mes::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
   .item { background: var(--cartao); border: 1px solid var(--linha); border-radius: 16px; padding: 14px 16px; }
   .item.pendente { border-color: rgba(255,138,128,.55); }
+  .item.fora-do-site { border-style: dashed; }
+  .item.fora-do-site .selo { color: var(--texto-suave); }
+  .item.fora-do-site .selo.ok { color: var(--ok); }
+  .chip.fora { color: var(--texto-suave); }
   .item .topo { display: flex; align-items: flex-start; gap: 12px; }
   .item .topo > div { flex: 1; min-width: 0; }
   .dia { display: block; color: var(--destaque); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
@@ -926,7 +930,7 @@
     $("contaTarefas").hidden = !abertas;
     $("contaTarefas").textContent = abertas;
 
-    const pendentes = todosEventos().filter((e) => !e.banner).length;
+    const pendentes = todosEventos().filter((e) => !e.banner && !e.oculto).length; // fora do site: sem pressa
     $("cartaoPendencias").hidden = !pendentes;
     $("tituloPendencias").textContent = pendentes === 1 ? "1 evento sem banner" : `${pendentes} eventos sem banner`;
     $("contaPendencias").hidden = !pendentes;
@@ -1035,7 +1039,8 @@
       CULTOS.forEach((c) => {
         if (!cultoAcontece(c, d)) return;
         const data = iso(d);
-        if (dados.eventos.some((e) => e.data === data)) return; // dia com evento da Ariane: o culto de rotina sai da lista
+        // dia com evento da Ariane: o culto de rotina sai da lista (como no site; evento fora do site não conta)
+        if (dados.eventos.some((e) => e.data === data && !e.oculto)) return;
         const b = banners.find((x) => x.data === data && mesmoNome(x.culto, c.nome)) || {};
         lista.push({
           culto: true, data, evento: c.nome, ministerio: "Culto da semana",
@@ -1069,7 +1074,11 @@
       const miniatura = e.banner && imagemDoDrive(e.banner);
       const form = formBanner(e);
       form.hidden = !!e.banner;
-      return criar("li", { className: e.banner ? "item" : "item pendente" },
+      // fora do site (a Ariane marcou "Não mostrar no site"): aparece para a equipe se preparar, sem cobrar o banner
+      const classe = e.oculto ? "item fora-do-site" : e.banner ? "item" : "item pendente";
+      const selo = e.oculto ? (e.banner ? "✓ Banner pronto" : "Banner: pode ir preparando")
+        : e.banner ? "✓ Banner no site" : "Falta o banner";
+      return criar("li", { className: classe },
         criar("div", { className: "topo" },
           miniatura ? criar("button", { type: "button", className: "banner-mini", onclick: () => verBanner(e) },
             criar("img", { src: miniatura, alt: `Ver o banner de ${arrumarTexto(e.evento)}`, loading: "lazy" })) : null,
@@ -1077,7 +1086,9 @@
             criar("span", { className: "dia", textContent: e.data ? rotuloDia(e.data, e.hora) : "Sem data" }),
             criar("strong", { textContent: arrumarTexto(e.evento) }),
             e.ministerio ? criar("small", { textContent: e.ministerio }) : null,
-            criar("span", { className: e.banner ? "selo ok" : "selo falta", textContent: e.banner ? "✓ Banner no site" : "Falta o banner" }),
+            e.oculto ? criar("div", { className: "chips", style: "margin-top:6px" },
+              criar("span", { className: "chip fora", textContent: "Fora do site (ainda não divulgado)" })) : null,
+            criar("span", { className: e.banner ? "selo ok" : e.oculto ? "selo" : "selo falta", textContent: selo }),
             e.banner && e.enviadoPor ? criar("span", { className: "quem-enviou", textContent: quemEnviou(e) }) : null,
           ),
           e.banner ? criar("div", { className: "acoes-evento" },

@@ -249,11 +249,15 @@ function lerAgenda() {
     const t = textos[i];
     const evento = t[col.evento].trim();
     if (!evento) continue;
-    if (col.feito >= 0 && marcado(valores[i][col.feito])) continue;
     const data = col.data >= 0 ? lerData(t[col.data]) : "";
     if (data && data < hoje) continue;
+    // ✓ marcado ("Não mostrar no site", na Administração): some do site, mas a Mídia continua vendo
+    // para ir se preparando. Sem data, o ✓ é só um evento antigo dado como concluído: fica de fora.
+    const oculto = col.feito >= 0 && marcado(valores[i][col.feito]);
+    if (oculto && !data) continue;
     eventos.push({
       linha: i + 1,
+      oculto,
       data,
       hora: col.hora >= 0 ? t[col.hora].trim() : "",
       evento,
