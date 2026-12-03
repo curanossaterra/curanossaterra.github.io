@@ -97,6 +97,11 @@ function doPost(e) {
   let resposta;
   try {
     const pedido = JSON.parse(e.postData.contents);
+    // ADMINISTRAÇÃO DO PORTAL DA CURA (admin.html): a agenda, sem passar pela lista da equipe da Mídia
+    if (/^agenda/.test(pedido.acao)) {
+      resposta = portalDaCura(pedido, quemAdministra(pedido.token));
+      return ContentService.createTextOutput(JSON.stringify(resposta)).setMimeType(ContentService.MimeType.JSON);
+    }
     const eu = quemEstaUsando(pedido.token);
     if (pedido.acao === "ping") resposta = { ok: true }; // só registra o acesso (feito em quemEstaUsando)
     else if (pedido.acao === "visitas") resposta = visitas(pedido);
@@ -121,6 +126,8 @@ function executar(pedido, eu) {
     else if (pedido.acao === "salvarEscala") { exigirCoordenador(); salvarEscala(pedido, eu); }
     else if (pedido.acao === "salvarMembro") { exigirCoordenador(); salvarMembro(pedido); }
     else if (pedido.acao === "removerMembro") { exigirCoordenador(); removerMembro(pedido); }
+    else if (pedido.acao === "salvarAdmin") { exigirCoordenador(); salvarAdmin(pedido); }
+    else if (pedido.acao === "removerAdmin") { exigirCoordenador(); removerAdmin(pedido); }
     else if (pedido.acao === "marcarPresenca") marcarPresenca(pedido, eu);
     else if (pedido.acao === "salvarTarefa") { exigirCoordenador(); salvarTarefa(pedido, eu); }
     else if (pedido.acao === "concluirTarefa") concluirTarefa(pedido, eu);
@@ -156,12 +163,28 @@ function tudo(eu) {
     // banners dos cultos da semana (um por data), com quem enviou
     bannersCultos: comQuemEnviou(lerBannersCultos().linhas.filter((l) => l.data >= hoje && l.banner))
       .map((l) => ({ data: l.data, culto: l.culto, banner: l.banner, enviadoPor: l.enviadoPor, enviadoEm: l.enviadoEm })),
+    // quem administra o Portal da Cura (só o líder vê e cuida dessa lista)
+    admins: eu.coordenador ? lerAdmins().map((a) => ({ linha: a.linha, nome: a.nome, email: a.email, ultimoAcesso: a.ultimoAcesso })) : [],
   };
 }
 
 // ---------------------------------------------------------------------------
 // QUEM ESTÁ USANDO: confere o login do Google e procura o e-mail na equipe.
 function quemEstaUsando(token) {
+  const { email, nomeGoogle } = contaGoogle(token);
+  const dono = Session.getEffectiveUser().getEmail().toLowerCase();
+  const membro = lerEquipe().find((m) => m.email === email);
+  if (membro) {
+    registrarAcesso(membro);
+    return Object.assign({}, membro, { coordenador: membro.coordenador || email === dono });
+  }
+  // a conta da igreja, fora da lista da equipe: usa o nome da conta Google
+  if (email === dono) return { email, nome: nomeGoogle || "Líder", funcoes: [], coordenador: true };
+  throw falha(`O e-mail ${email} ainda não está na equipe da Mídia. Peça para o líder cadastrar você.`, "sem-acesso");
+}
+
+// Confere o login do Google: { email, nomeGoogle } da conta (ou erro "entrar", e a página pede o login de novo).
+function contaGoogle(token) {
   if (!token) throw falha("Entre com sua conta Google.", "entrar");
   const cache = CacheService.getScriptCache();
   const chave = "t" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token));
@@ -179,15 +202,7 @@ function quemEstaUsando(token) {
     const segundosRestantes = Math.floor(Number(info.exp) - Date.now() / 1000);
     if (segundosRestantes > 5) cache.put(chave, JSON.stringify({ email, nomeGoogle }), Math.min(600, segundosRestantes));
   }
-  const dono = Session.getEffectiveUser().getEmail().toLowerCase();
-  const membro = lerEquipe().find((m) => m.email === email);
-  if (membro) {
-    registrarAcesso(membro);
-    return Object.assign({}, membro, { coordenador: membro.coordenador || email === dono });
-  }
-  // a conta da igreja, fora da lista da equipe: usa o nome da conta Google
-  if (email === dono) return { email, nome: nomeGoogle || "Líder", funcoes: [], coordenador: true };
-  throw falha(`O e-mail ${email} ainda não está na equipe da Mídia. Peça para o líder cadastrar você.`, "sem-acesso");
+  return { email, nomeGoogle };
 }
 
 // ---------------------------------------------------------------------------
@@ -215,6 +230,10 @@ function colunasDaAgenda(textos) {
     evento: achar("evento"),
     ministerio: achar("minist"),
     banner: achar("banner"),
+    // estas três só a administração do Portal da Cura usa (podem não existir: -1)
+    aovivo: achar("ao vivo", "transmi"),
+    inscricao: achar("inscri", "formul"),
+    obs: achar("local", "obs"),
   };
 }
 
@@ -401,6 +420,200 @@ function ajustarFuncoes() {
     ]));
   }
   Logger.log("Funções da escala: " + lerEscala().funcoes.join(" | "));
+}
+
+// ---------------------------------------------------------------------------
+// ADMINISTRAÇÃO DO PORTAL DA CURA (admin.html): a Ariane cuida da agenda sem precisar abrir a planilha.
+// A planilha da agenda continua sendo onde tudo fica (o site lê dela, como sempre): esta parte só lê e escreve nela.
+// Quem entra: as pessoas da aba "Portal da Cura" da planilha de dados (o líder da Mídia cadastra pelo Portal da Mídia,
+// na aba Equipe), o líder da Mídia e a conta da igreja.
+// A coluna Banner é da Mídia: aqui ela só aparece, nunca é alterada.
+const CABECALHO_ADMINS = ["E-mail", "Nome", "Último acesso"];
+const MINISTERIOS_PADRAO = ["Cura Nossa Terra", "Jovens", "Louvor", "Dança", "Infantil", "Mídia"];
+
+function lerAdmins() {
+  const aba = abaDeDados("Portal da Cura", CABECALHO_ADMINS);
+  return aba.getDataRange().getDisplayValues().slice(1)
+    .map((l, i) => ({ linha: i + 2, email: l[0].trim().toLowerCase(), nome: l[1].trim(), ultimoAcesso: (l[2] || "").trim() }))
+    .filter((a) => a.email && a.nome);
+}
+
+function quemAdministra(token) {
+  const { email, nomeGoogle } = contaGoogle(token);
+  const admin = lerAdmins().find((a) => a.email === email);
+  if (admin) {
+    registrarAcessoAdmin(admin);
+    return { email, nome: admin.nome, liderDaMidia: false };
+  }
+  const dono = Session.getEffectiveUser().getEmail().toLowerCase();
+  const membro = lerEquipe().find((m) => m.email === email);
+  if ((membro && membro.coordenador) || email === dono) {
+    return { email, nome: membro ? membro.nome : nomeGoogle || "Líder", liderDaMidia: true };
+  }
+  throw falha(`O e-mail ${email} ainda não pode administrar o Portal da Cura. Peça para o líder da Mídia cadastrar você.`, "sem-acesso");
+}
+
+// Último acesso (coluna C), no máximo a cada 2 minutos por pessoa
+function registrarAcessoAdmin(admin) {
+  const cache = CacheService.getScriptCache();
+  const chave = "visto-admin:" + admin.email;
+  if (cache.get(chave)) return;
+  abaDeDados("Portal da Cura", CABECALHO_ADMINS).getRange(admin.linha, 3).setValue(agora());
+  cache.put(chave, "1", 120);
+}
+
+// O líder da Mídia cadastra (linha 0 = nova pessoa) e remove quem administra o Portal da Cura.
+function salvarAdmin(pedido) {
+  const nome = String(pedido.nome || "").trim();
+  const email = String(pedido.email || "").trim().toLowerCase();
+  if (!nome) throw falha("Escreva o nome.");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw falha("Escreva o e-mail do Google da pessoa (é com ele que ela entra).");
+  const linha = Number(pedido.linha) || 0;
+  const admins = lerAdmins();
+  if (admins.some((a) => a.linha !== linha && a.email === email)) throw falha("Esse e-mail já está na lista.");
+  const aba = abaDeDados("Portal da Cura", CABECALHO_ADMINS);
+  if (!linha) {
+    aba.appendRow([email, nome, ""]);
+    return;
+  }
+  const atual = admins.find((a) => a.linha === linha);
+  if (!atual) throw falha("A lista mudou. Atualize a página e tente de novo.");
+  aba.getRange(linha, 1, 1, 3).setValues([[email, nome, atual.email === email ? atual.ultimoAcesso : ""]]);
+}
+
+function removerAdmin(pedido) {
+  const atual = lerAdmins().find((a) => a.linha === Number(pedido.linha) && a.email === String(pedido.email || "").toLowerCase());
+  if (!atual) throw falha("A lista mudou. Atualize a página e tente de novo.");
+  abaDeDados("Portal da Cura", CABECALHO_ADMINS).deleteRow(atual.linha);
+}
+
+// Pedidos da página admin.html: "agenda" (só ler), "agendaSalvar" (novo ou editar) e "agendaRemover".
+// A resposta sempre traz a agenda inteira atualizada.
+function portalDaCura(pedido, eu) {
+  if (pedido.acao !== "agenda") {
+    const trava = LockService.getScriptLock();
+    trava.waitLock(20000);
+    try {
+      if (pedido.acao === "agendaSalvar") salvarEvento(pedido);
+      else if (pedido.acao === "agendaRemover") removerEvento(pedido);
+      else throw falha("Ação desconhecida.");
+    } finally {
+      trava.releaseLock();
+    }
+  }
+  const { aba, col, linhas } = lerAgendaCompleta();
+  const desde = hojeISO(-60); // os que já passaram ficam visíveis por 2 meses, só para consulta
+  return Object.assign({
+    eu: { nome: eu.nome, email: eu.email, liderDaMidia: eu.liderDaMidia },
+    eventos: comQuemEnviou(linhas.filter((e) => !e.data || e.data >= desde)),
+    tem: { aovivo: col.aovivo >= 0, inscricao: col.inscricao >= 0, obs: col.obs >= 0, ministerio: col.ministerio >= 0 },
+  }, ministeriosDaAgenda(aba, col, linhas));
+}
+
+// Todas as linhas com evento (inclusive as que já passaram e as marcadas com ✓)
+function lerAgendaCompleta() {
+  const aba = abaDaAgenda();
+  const intervalo = aba.getDataRange();
+  const textos = intervalo.getDisplayValues();
+  const valores = intervalo.getValues();
+  const col = colunasDaAgenda(textos);
+  const pegar = (t, i) => (i >= 0 ? String(t[i]).trim() : "");
+  const linhas = [];
+  for (let i = col.cabecalho + 1; i < textos.length; i++) {
+    const t = textos[i];
+    const evento = pegar(t, col.evento);
+    if (!evento) continue;
+    linhas.push({
+      linha: i + 1,
+      evento,
+      data: lerData(pegar(t, col.data)),
+      dataTexto: pegar(t, col.data),
+      hora: pegar(t, col.hora),
+      ministerio: pegar(t, col.ministerio),
+      aovivo: col.aovivo >= 0 && marcado(valores[i][col.aovivo]),
+      inscricao: pegar(t, col.inscricao),
+      obs: pegar(t, col.obs),
+      banner: pegar(t, col.banner),
+      oculto: col.feito >= 0 && marcado(valores[i][col.feito]), // ✓ marcado: some do site
+    });
+  }
+  return { aba, col, linhas };
+}
+
+// Opções de ministério. Se a coluna tiver uma lista suspensa na planilha, vale a lista dela
+// (e, se ela não aceitar outro valor, a página não oferece "Outro").
+function ministeriosDaAgenda(aba, col, linhas) {
+  if (col.ministerio < 0) return { ministerios: [], ministerioLivre: true };
+  const lista = [];
+  const juntar = (n) => { n = String(n).trim(); if (n && !lista.some((x) => mesmoNome(x, n))) lista.push(n); };
+  const regra = aba.getRange(col.cabecalho + 2, col.ministerio + 1).getDataValidation();
+  const tipo = regra ? regra.getCriteriaType() : null;
+  if (tipo === SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) regra.getCriteriaValues()[0].forEach(juntar);
+  else if (tipo === SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE) regra.getCriteriaValues()[0].getDisplayValues().flat().forEach(juntar);
+  if (lista.length) return { ministerios: lista, ministerioLivre: regra.getAllowInvalid() };
+  MINISTERIOS_PADRAO.forEach(juntar);
+  linhas.forEach((e) => juntar(e.ministerio));
+  return { ministerios: lista, ministerioLivre: true };
+}
+
+// A linha do evento que está sendo editado (conferindo se ainda é o mesmo evento),
+// ou, para um evento novo, a primeira linha vazia (a planilha já tem linhas prontas com a caixinha) ou uma no fim.
+function linhaDoEvento(pedido) {
+  const aba = abaDaAgenda();
+  const textos = aba.getDataRange().getDisplayValues();
+  const col = colunasDaAgenda(textos);
+  if (col.data < 0) throw falha('A planilha da agenda precisa da coluna "Data".');
+  const linha = Number(pedido.linha) || 0;
+  if (linha) {
+    const atual = linha > col.cabecalho + 1 && linha <= textos.length ? textos[linha - 1][col.evento].trim() : "";
+    if (!atual || atual !== String(pedido.eventoAntes || "").trim()) {
+      throw falha("A agenda mudou enquanto você editava. Atualize a página e tente de novo.");
+    }
+    return { aba, col, linha, nova: false };
+  }
+  const vazia = textos.findIndex((t, i) => i > col.cabecalho && [col.data, col.hora, col.evento].every((c) => c < 0 || !t[c].trim()));
+  return vazia >= 0 ? { aba, col, linha: vazia + 1, nova: false } : { aba, col, linha: textos.length + 1, nova: true };
+}
+
+// Texto que vai para a planilha: sem espaços sobrando e sem virar fórmula (começando com "=")
+const textoSeguro = (texto, maximo = 200) => String(texto || "").replace(/\s+/g, " ").trim().replace(/^[=+@-]+/, "").trim().slice(0, maximo);
+
+function salvarEvento(pedido) {
+  const evento = textoSeguro(pedido.evento, 120);
+  const data = String(pedido.data || "");
+  const hora = String(pedido.hora || "");
+  const inscricao = String(pedido.inscricao || "").trim();
+  if (!evento) throw falha("Escreva o nome do evento.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw falha("Escolha a data do evento.");
+  if (hora && !/^\d{2}:\d{2}$/.test(hora)) throw falha("Horário inválido.");
+  if (inscricao && !/^https?:\/\/\S+$/i.test(inscricao)) throw falha("O link de inscrição precisa começar com https://");
+
+  const { aba, col, linha, nova } = linhaDoEvento(pedido);
+  const celula = (c) => aba.getRange(linha, c + 1);
+  const fuso = aba.getParent().getSpreadsheetTimeZone();
+  celula(col.data).setNumberFormat("dd/MM/yyyy").setValue(Utilities.parseDate(data, fuso, "yyyy-MM-dd"));
+  if (col.hora >= 0) celula(col.hora).setNumberFormat("HH:mm").setValue(hora);
+  celula(col.evento).setValue(evento);
+  if (col.ministerio >= 0) celula(col.ministerio).setValue(textoSeguro(pedido.ministerio, 60));
+  if (col.aovivo >= 0) celula(col.aovivo).setValue(pedido.aovivo ? "Sim" : "Não");
+  if (col.inscricao >= 0) celula(col.inscricao).setValue(inscricao);
+  if (col.obs >= 0) celula(col.obs).setValue(textoSeguro(pedido.obs));
+  // linha vazia reaproveitada: não herda banner que tenha sobrado nela
+  if (!pedido.linha && col.banner >= 0) celula(col.banner).setValue("");
+  if (col.feito >= 0) {
+    if (nova) celula(col.feito).insertCheckboxes();
+    celula(col.feito).setValue(!!pedido.oculto);
+  }
+}
+
+// Excluir: limpa as colunas da agenda nessa linha (a caixinha e a formatação ficam, como as outras linhas vazias).
+function removerEvento(pedido) {
+  if (!Number(pedido.linha)) throw falha("Evento inválido.");
+  const { aba, col, linha } = linhaDoEvento(pedido);
+  [col.data, col.hora, col.evento, col.ministerio, col.aovivo, col.banner, col.inscricao, col.obs]
+    .filter((c) => c >= 0)
+    .forEach((c) => aba.getRange(linha, c + 1).clearContent());
+  if (col.feito >= 0) aba.getRange(linha, col.feito + 1).setValue(false);
 }
 
 // ---------------------------------------------------------------------------

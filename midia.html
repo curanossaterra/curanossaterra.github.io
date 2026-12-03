@@ -472,6 +472,18 @@
           <p class="sub online" id="agoraNoPortal"></p>
         </div>
         <ul class="lista" id="listaEquipe"></ul>
+
+        <!-- quem cuida da agenda do site pela página admin.html (ex.: a Ariane) -->
+        <div class="cartao" style="margin-top:28px">
+          <div class="cartao-topo">
+            <div>
+              <h2>Administração do Portal da Cura</h2>
+              <p class="sub">Quem cuida da agenda do site pela página <a class="link-suave" href="admin.html" target="_blank" rel="noopener" style="padding:2px 8px">Administração</a>, sem abrir a planilha. O líder da Mídia entra sem precisar estar aqui.</p>
+            </div>
+            <button class="icone destaque" type="button" id="novoAdmin" aria-label="Adicionar administrador" title="Adicionar administrador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></svg></button>
+          </div>
+        </div>
+        <ul class="lista" id="listaAdmins"></ul>
       </section>
     </div>
 
@@ -572,6 +584,26 @@
       <p class="erro" id="membroErro" role="alert"></p>
       <div class="botoes">
         <button class="link-suave remover" type="button" id="membroRemover">Remover</button>
+        <button class="link-suave" type="button" data-fechar>Cancelar</button>
+        <button class="principal" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- adicionar/editar quem administra o Portal da Cura (líder) -->
+  <dialog id="janelaAdmin">
+    <form id="formAdmin">
+      <h2 id="adminTitulo"></h2>
+      <p class="sub">A pessoa entra em curanossaterra.github.io/admin.html com esta conta Google e cuida da agenda do site.</p>
+      <label>Nome
+        <input class="campo" id="adminNome" required placeholder="Ex.: Ariane">
+      </label>
+      <label>E-mail do Google
+        <input class="campo" id="adminEmail" type="email" required placeholder="nome@gmail.com">
+      </label>
+      <p class="erro" id="adminErro" role="alert"></p>
+      <div class="botoes">
+        <button class="link-suave remover" type="button" id="adminRemover">Remover</button>
         <button class="link-suave" type="button" data-fechar>Cancelar</button>
         <button class="principal" type="submit">Salvar</button>
       </div>
@@ -795,7 +827,7 @@
     desenharMinhas(lista);
     desenharEscala(lista);
     desenharEventos();
-    if (eu.coordenador) { desenharTarefas(); desenharEquipe(); }
+    if (eu.coordenador) { desenharTarefas(); desenharEquipe(); desenharAdmins(); }
   }
 
   // respostas de presença de um culto/evento
@@ -1200,6 +1232,59 @@
       ),
     )));
   }
+
+  // ADMINISTRAÇÃO DO PORTAL DA CURA (admin.html): quem cuida da agenda do site
+  function desenharAdmins() {
+    const admins = dados.admins || [];
+    $("listaAdmins").replaceChildren(...(admins.length ? admins.map((a) => criar("li", { className: "item" },
+      criar("div", { className: "topo" },
+        criar("div", {},
+          criar("strong", { textContent: a.nome }),
+          criar("small", { textContent: a.email }),
+          criar("small", { className: acesso(a).classe, textContent: acesso(a).texto.replace("no portal", "na administração") }),
+        ),
+        criar("button", { type: "button", className: "link-suave", textContent: "Editar", onclick: () => abrirAdmin(a) }),
+      ),
+    )) : [criar("li", { className: "vazio", textContent: "Ninguém cadastrado ainda. Toque no + para adicionar (ex.: a Ariane)." })]));
+  }
+
+  let adminAberto = null;
+  function abrirAdmin(a) {
+    adminAberto = a;
+    $("adminTitulo").textContent = a ? `Editar ${a.nome}` : "Quem administra o Portal da Cura";
+    $("adminNome").value = a ? a.nome : "";
+    $("adminEmail").value = a ? a.email : "";
+    $("adminRemover").hidden = !a;
+    $("adminErro").textContent = "";
+    $("janelaAdmin").showModal();
+  }
+  $("novoAdmin").addEventListener("click", () => abrirAdmin(null));
+
+  $("formAdmin").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const botao = ev.submitter;
+    botao.disabled = true;
+    try {
+      await api("salvarAdmin", { linha: adminAberto ? adminAberto.linha : 0, nome: $("adminNome").value, email: $("adminEmail").value });
+      $("janelaAdmin").close();
+      avisar(adminAberto ? "Cadastro atualizado." : `${$("adminNome").value.trim()} já pode entrar na Administração do Portal da Cura.`);
+    } catch (e) {
+      $("adminErro").textContent = e.message;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  $("adminRemover").addEventListener("click", async () => {
+    if (!confirm(`Tirar o acesso de ${adminAberto.nome} à Administração do Portal da Cura?`)) return;
+    try {
+      await api("removerAdmin", { linha: adminAberto.linha, email: adminAberto.email });
+      $("janelaAdmin").close();
+      avisar("Acesso removido.");
+    } catch (e) {
+      $("adminErro").textContent = e.message;
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // JANELA: ESCALA

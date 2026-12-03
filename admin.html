@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-pagina="interna">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administração | Portal da Cura</title>
+<!-- página interna: fora do Google e sem link no site -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1a2b">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  /* mesmo visual do Portal da Mídia (midia.html) */
+  :root {
+    --fundo: #0f1a2b;
+    --fundo-2: #1b2f4d;
+    --cartao: #16253b;
+    --botao-texto: #0f1a2b;
+    --texto: #f2ead8;
+    --texto-suave: #aebbd0;
+    --linha: rgba(201,164,99,.25);
+    --destaque: #c9a463;
+    --erro: #ff8a80;
+    --ok: #8fd19e;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(120% 60% at 50% 0%, var(--fundo-2), var(--fundo) 70%);
+    background-color: var(--fundo);
+    color: var(--texto);
+    padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px);
+    min-height: 100vh;
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  button, input, select { font-family: inherit; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 12px; }
+  header .logo { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; overflow: hidden; }
+  header .logo img { display: block; width: 100%; height: 100%; transform: scale(1.25); }
+  header > div:nth-of-type(2) { flex: 1; min-width: 0; }
+  header h1 { font-size: 20px; font-weight: 800; line-height: 1.2; }
+  header p { color: var(--texto-suave); font-size: 13px; margin-top: 2px; }
+  header .acoes { flex: none; display: flex; gap: 6px; }
+  .icone {
+    width: 40px; height: 40px; display: grid; place-items: center; padding: 0; cursor: pointer;
+    border-radius: 50%; border: 1px solid var(--linha); background: transparent; color: var(--texto-suave);
+  }
+  .icone:hover { color: var(--texto); }
+  .icone svg { width: 20px; height: 20px; }
+
+  .link-suave {
+    background: none; border: 1px solid var(--linha); color: var(--texto-suave);
+    border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .link-suave:hover { color: var(--texto); }
+  .principal {
+    padding: 12px 20px; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--destaque); color: var(--botao-texto); font-size: 15px; font-weight: 600;
+  }
+  .principal:disabled { opacity: .6; cursor: wait; }
+
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 16px; padding: 18px; margin-top: 14px; }
+  .cartao h2 { font-size: 17px; font-weight: 600; }
+  .cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .sub { color: var(--texto-suave); font-size: 13px; margin-top: 2px; line-height: 1.45; }
+  .erro { color: var(--erro); font-size: 14px; margin-top: 12px; }
+  .vazio { color: var(--texto-suave); font-size: 14px; margin-top: 12px; }
+  .aviso { min-height: 20px; margin-top: 10px; font-size: 14px; color: var(--texto-suave); }
+  .aviso.erro { color: var(--erro); }
+  .rodape { margin-top: 28px; text-align: center; }
+
+  .entrar { max-width: 520px; margin: 40px auto 0; text-align: center; }
+  .entrar .cartao { padding: 28px 20px; }
+  .entrar p { color: var(--texto-suave); font-size: 15px; line-height: 1.5; margin-top: 8px; }
+  #botaoGoogle { display: flex; justify-content: center; margin-top: 20px; min-height: 44px; }
+
+  .conteudo { transition: opacity .2s; }
+  .conteudo.carregando { opacity: .45; pointer-events: none; }
+
+  /* PROCESSANDO: barrinha no topo e aviso no meio da tela (entrar) */
+  .barra-processo { position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; background: rgba(255,255,255,.06); }
+  .barra-processo::before {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 40%;
+    background: var(--destaque); border-radius: 3px; animation: correr 1.1s ease-in-out infinite;
+  }
+  @keyframes correr { from { left: -40%; } to { left: 100%; } }
+  .processando { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.6); }
+  .processando > div {
+    display: flex; align-items: center; gap: 14px; max-width: 340px; padding: 20px 22px;
+    border: 1px solid var(--linha); border-radius: 18px; background: var(--fundo-2); color: var(--texto);
+    box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  }
+  .processando strong { display: block; font-size: 16px; }
+  .processando small { display: block; margin-top: 2px; font-size: 13px; color: var(--texto-suave); }
+  .roda { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--linha); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .roda { animation-duration: 2s; } .barra-processo::before { animation-duration: 2.5s; } .conteudo { transition: none; } }
+
+  /* lista de eventos, por mês */
+  .lista { list-style: none; display: grid; gap: 10px; margin-top: 12px; }
+  .mes { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--destaque); font-size: 16px; font-weight: 800; }
+  .mes::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
+  .item { background: var(--cartao); border: 1px solid var(--linha); border-radius: 16px; padding: 14px 16px; }
+  .item.oculto { opacity: .6; border-style: dashed; }
+  .item .topo { display: flex; align-items: flex-start; gap: 12px; }
+  .item .topo > div { flex: 1; min-width: 0; }
+  .dia { display: block; color: var(--destaque); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .item strong { display: block; font-size: 16px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+  .item small { display: block; color: var(--texto-suave); font-size: 13px; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { border: 1px solid var(--linha); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: var(--destaque); }
+  .chip.vivo { color: #ff6b62; border-color: rgba(255,107,98,.45); }
+  .chip.fora { color: var(--texto-suave); }
+  .selo { display: block; margin-top: 8px; font-size: 12px; font-weight: 600; }
+  .selo.ok { color: var(--ok); }
+  .selo.falta { color: var(--texto-suave); }
+  .banner-mini { flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--fundo); cursor: zoom-in; }
+  .banner-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .passados summary { cursor: pointer; font-size: 16px; font-weight: 600; }
+  .passados summary small { color: var(--texto-suave); font-size: 13px; font-weight: 400; }
+
+  /* janelas */
+  dialog {
+    margin: auto; width: min(94vw, 480px); max-height: 90vh; overflow: auto; padding: 22px 20px;
+    border: 1px solid var(--linha); border-radius: 18px; background: var(--fundo-2); color: var(--texto);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.75); }
+  dialog h2 { font-size: 19px; font-weight: 600; }
+  dialog label { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+  .campo {
+    width: 100%; margin-top: 6px; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--linha); background: var(--fundo); color: var(--texto); font-size: 15px;
+  }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dica { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--texto-suave); }
+  .dica.atencao { color: var(--destaque); }
+  .marcar { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; font-weight: 400; color: var(--texto); }
+  .marcar input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--destaque); }
+  .marcar .dica { margin-top: 2px; }
+  .botoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 20px; }
+  .botoes .remover { margin-right: auto; color: var(--erro); }
+  .ver-imagem { display: block; width: 100%; max-height: 62vh; object-fit: contain; margin-top: 12px; border-radius: 12px; background: var(--fundo); }
+</style>
+</head>
+<body>
+<div class="barra-processo" id="barraProcesso" hidden role="progressbar" aria-label="Processando"></div>
+<div class="processando" id="processando" hidden role="status" aria-live="polite">
+  <div><span class="roda" aria-hidden="true"></span><span><strong id="processandoTitulo">Processando…</strong><small id="processandoDetalhe"></small></span></div>
+</div>
+<main>
+  <header>
+    <div class="logo"><img src="img/igreja.webp" alt="Cura Nossa Terra"></div>
+    <div>
+      <h1 id="titulo">Administração</h1>
+      <p id="subtitulo">Agenda do Portal da Cura</p>
+    </div>
+    <div class="acoes" id="acoesTopo" hidden>
+      <button class="icone" id="atualizar" type="button" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+      <button class="icone" id="sair" type="button" aria-label="Sair" title="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg></button>
+    </div>
+  </header>
+
+  <section class="entrar" id="telaEntrar">
+    <div class="cartao">
+      <h2>Entre com sua conta Google</h2>
+      <p>Área de quem cuida da agenda do Portal da Cura. Se o seu e-mail ainda não estiver cadastrado, peça para o líder da Mídia.</p>
+      <div id="botaoGoogle"></div>
+      <p class="erro" id="erroEntrar" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="telaPortal" hidden>
+    <div class="cartao">
+      <div class="cartao-topo">
+        <h2>Agenda do site</h2>
+        <button class="principal" type="button" id="novoEvento">+ Novo evento</button>
+      </div>
+      <p class="sub" id="explicaCultos" style="margin-top:10px"></p>
+    </div>
+    <p class="aviso" id="aviso" role="status"></p>
+
+    <div class="conteudo" id="conteudo">
+      <ul class="lista" id="listaEventos"></ul>
+      <details class="cartao passados" id="passados" hidden>
+        <summary>Já aconteceram <small>(últimos 2 meses)</small></summary>
+        <ul class="lista" id="listaPassados"></ul>
+      </details>
+    </div>
+
+    <p class="rodape"><a class="link-suave" href="agenda.html" target="_blank" rel="noopener">Ver a agenda no site ›</a></p>
+  </section>
+
+  <!-- novo evento / editar evento -->
+  <dialog id="janelaEvento">
+    <form id="formEvento">
+      <h2 id="eventoTitulo">Novo evento</h2>
+      <label>Nome do evento
+        <input class="campo" id="eventoNome" required maxlength="120" placeholder="Ex.: Culto dos Jovens">
+      </label>
+      <div class="dupla">
+        <label>Data
+          <input class="campo" id="eventoData" type="date" required>
+        </label>
+        <label>Horário
+          <input class="campo" id="eventoHora" type="time">
+        </label>
+      </div>
+      <span class="dica atencao" id="eventoCulto" hidden></span>
+      <label id="blocoMinisterio">Ministério
+        <select class="campo" id="eventoMinisterio"></select>
+        <input class="campo" id="eventoMinisterioOutro" maxlength="60" placeholder="Nome do ministério" hidden>
+      </label>
+      <label id="blocoObs">Local ou observação
+        <input class="campo" id="eventoObs" maxlength="200" placeholder="Ex.: No salão de baixo">
+      </label>
+      <label id="blocoInscricao">Link de inscrição (opcional)
+        <input class="campo" id="eventoInscricao" type="url" inputmode="url" placeholder="https://forms.gle/…">
+        <span class="dica">Com o link, a agenda mostra o botão "Quero me inscrever".</span>
+      </label>
+      <label class="marcar" id="blocoAoVivo"><input type="checkbox" id="eventoAoVivo"><span>Ao vivo no YouTube<span class="dica">Mostra o selo na agenda e liga a faixa vermelha do site no horário.</span></span></label>
+      <label class="marcar"><input type="checkbox" id="eventoOculto"><span>Não mostrar no site<span class="dica">Para adiado ou cancelado, sem perder o que já foi preenchido.</span></span></label>
+      <p class="sub" id="eventoBanner" style="margin-top:14px"></p>
+      <p class="erro" id="eventoErro" role="alert"></p>
+      <div class="botoes">
+        <button class="link-suave remover" type="button" id="eventoRemover">Excluir</button>
+        <button class="link-suave" type="button" data-fechar>Cancelar</button>
+        <button class="principal" type="submit" id="eventoSalvar">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="janelaVer">
+    <h2 id="verTitulo"></h2>
+    <p class="sub" id="verQuem"></p>
+    <img class="ver-imagem" id="verImagem" alt="">
+    <div class="botoes">
+      <button class="link-suave" type="button" data-fechar>Fechar</button>
+    </div>
+  </dialog>
+</main>
+
+<script src="comum.js?v=2026-11-29b"></script>
+<script>
+  // ADMINISTRAÇÃO DO PORTAL DA CURA: a agenda do site, sem abrir a planilha.
+  // Conversa com o mesmo Apps Script do Portal da Mídia (API_MIDIA, no comum.js), que lê e escreve na planilha da agenda.
+  // Quem pode entrar: o líder da Mídia cadastra no Portal da Mídia (aba Equipe → Administração do Portal da Cura).
+  const API = API_MIDIA;
+  // o mesmo código do "Fazer login com o Google" do midia.html (se trocar lá, troque aqui)
+  const CLIENT_ID = "40038838902-r4jcn68bgja5bs7jb4q13ekur1s69kr3.apps.googleusercontent.com";
+
+  const CHAVE_LOGIN = "admin-login";
+  const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  const $ = (id) => document.getElementById(id);
+
+  let token = null;
+  let dados = null; // { eu, eventos, ministerios, ministerioLivre, tem }
+
+  // ---------------------------------------------------------------------------
+  // AJUDANTES
+  function criar(tag, props = {}, ...filhos) {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    filhos.flat().forEach((f) => { if (f != null && f !== false) n.append(f); });
+    return n;
+  }
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dataDe = (texto) => { const [a, m, d] = texto.split("-").map(Number); return new Date(a, m - 1, d); };
+  function formatarHora(texto) {
+    const m = (texto || "").match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    return m ? `${Number(m[1])}h${m[2] === "00" ? "" : m[2]}` : texto;
+  }
+  function rotuloDia(texto, hora) {
+    const d = dataDe(texto);
+    const dia = `${DIAS_CURTOS[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return hora ? `${dia} · ${formatarHora(hora)}` : dia;
+  }
+  function idDoDrive(texto) {
+    const m = (texto || "").match(/drive\.google\.com\/.*(?:\/d\/|[?&]id=)([\w-]{20,})/);
+    return m ? m[1] : "";
+  }
+  function avisar(texto, erro = false) {
+    $("aviso").textContent = texto;
+    $("aviso").classList.toggle("erro", erro);
+  }
+
+  // ---------------------------------------------------------------------------
+  // ENTRAR COM O GOOGLE (igual ao Portal da Mídia)
+  function validade(t) {
+    try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch { return 0; }
+  }
+  function loginSalvo() {
+    try {
+      const t = localStorage.getItem(CHAVE_LOGIN);
+      return t && validade(t) - Date.now() > 60000 ? t : null;
+    } catch { return null; }
+  }
+  function iniciarGoogle() {
+    google.accounts.id.initialize({ client_id: CLIENT_ID, callback: (r) => entrar(r.credential), auto_select: true });
+    google.accounts.id.renderButton($("botaoGoogle"), { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", locale: "pt-BR" });
+    if (!token) google.accounts.id.prompt();
+  }
+
+  async function entrar(credencial) {
+    token = credencial;
+    try { localStorage.setItem(CHAVE_LOGIN, credencial); } catch {}
+    $("erroEntrar").textContent = "";
+    processando("Entrando…", "Conferindo sua conta e buscando a agenda.");
+    try {
+      await api("agenda");
+      $("telaEntrar").hidden = true;
+      $("telaPortal").hidden = false;
+      $("acoesTopo").hidden = false;
+    } catch (e) {
+      if (e.codigo !== "entrar") sair(e.message);
+    } finally {
+      fimProcessando();
+    }
+  }
+
+  function sair(mensagem = "") {
+    token = null;
+    dados = null;
+    try { localStorage.removeItem(CHAVE_LOGIN); } catch {}
+    if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+    $("telaPortal").hidden = true;
+    $("telaEntrar").hidden = false;
+    $("acoesTopo").hidden = true;
+    $("erroEntrar").textContent = mensagem;
+    $("titulo").textContent = "Administração";
+    $("subtitulo").textContent = "Agenda do Portal da Cura";
+  }
+
+  function processando(titulo, detalhe = "") {
+    $("processandoTitulo").textContent = titulo;
+    $("processandoDetalhe").textContent = detalhe;
+    $("processando").hidden = false;
+  }
+  function fimProcessando() { $("processando").hidden = true; }
+
+  // Toda conversa com o Apps Script passa por aqui. A resposta sempre traz a agenda atualizada, e a tela é redesenhada.
+  // (corpo em texto simples: assim o navegador não faz a consulta prévia de CORS, que o Apps Script não aceita)
+  let pedidosEmAndamento = 0;
+  async function api(acao, extra = {}) {
+    let resposta;
+    pedidosEmAndamento++;
+    $("barraProcesso").hidden = false;
+    $("conteudo").classList.add("carregando");
+    try {
+      const r = await fetch(API, { method: "POST", body: JSON.stringify({ acao, token, ...extra }) });
+      resposta = await r.json();
+    } catch {
+      throw new Error("Não consegui falar com o Google. Confira a internet e tente de novo.");
+    } finally {
+      pedidosEmAndamento--;
+      $("barraProcesso").hidden = pedidosEmAndamento === 0;
+      if (!pedidosEmAndamento) $("conteudo").classList.remove("carregando");
+    }
+    if (resposta.erro) {
+      const erro = new Error(resposta.erro);
+      erro.codigo = resposta.codigo;
+      if (erro.codigo === "entrar") sair(resposta.erro);
+      throw erro;
+    }
+    dados = resposta;
+    desenhar();
+    return resposta;
+  }
+
+  // ---------------------------------------------------------------------------
+  // DESENHAR
+  function desenhar() {
+    const eu = dados.eu;
+    $("titulo").textContent = `Olá, ${eu.nome}`;
+    $("subtitulo").textContent = "Administração do Portal da Cura";
+
+    const hoje = iso(new Date());
+    const ordem = (a, b) => (a.data + a.hora).localeCompare(b.data + b.hora);
+    const semData = dados.eventos.filter((e) => !e.data);
+    const proximos = dados.eventos.filter((e) => e.data >= hoje).sort(ordem);
+    const passados = dados.eventos.filter((e) => e.data && e.data < hoje).sort((a, b) => ordem(b, a));
+
+    const lista = [];
+    if (semData.length) {
+      lista.push(criar("li", { className: "mes", textContent: "Sem data certa" }));
+      semData.forEach((e) => lista.push(itemEvento(e, true)));
+    }
+    lista.push(...porMes(proximos, (e) => itemEvento(e, true)));
+    if (!lista.length) lista.push(criar("li", { className: "vazio", textContent: "Nenhum evento marcado. Toque em \"Novo evento\" para lançar o primeiro." }));
+    $("listaEventos").replaceChildren(...lista);
+
+    $("passados").hidden = !passados.length;
+    $("listaPassados").replaceChildren(...porMes(passados, (e) => itemEvento(e, false)));
+  }
+
+  function porMes(itens, desenharItem) {
+    const lista = [];
+    let mesAtual = "";
+    const anoAtual = new Date().getFullYear();
+    itens.forEach((item) => {
+      const d = dataDe(item.data);
+      const mes = d.getFullYear() === anoAtual ? MESES[d.getMonth()] : `${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+      if (mes !== mesAtual) { lista.push(criar("li", { className: "mes", textContent: mes })); mesAtual = mes; }
+      lista.push(desenharItem(item));
+    });
+    return lista;
+  }
+
+  function itemEvento(e, futuro) {
+    const id = idDoDrive(e.banner);
+    const miniatura = id ? criar("button", { type: "button", className: "banner-mini", title: "Ver o banner", onclick: () => verBanner(e) },
+      criar("img", { src: `https://lh3.googleusercontent.com/d/${id}=w300`, alt: `Banner de ${e.evento}`, loading: "lazy" })) : null;
+    const quando = e.data ? rotuloDia(e.data, e.hora) : [e.dataTexto, formatarHora(e.hora)].filter(Boolean).join(" · ");
+    let selo = null;
+    if (futuro && e.banner) selo = criar("span", { className: "selo ok", textContent: `✓ Banner pronto${e.enviadoPor ? ` (enviado por ${e.enviadoPor})` : ""}` });
+    else if (futuro) selo = criar("span", { className: "selo falta", textContent: "Aguardando o banner da Mídia" });
+    return criar("li", { className: "item" + (e.oculto ? " oculto" : "") },
+      criar("div", { className: "topo" },
+        miniatura,
+        criar("div", {},
+          criar("span", { className: "dia", textContent: quando }),
+          criar("strong", { textContent: arrumarTexto(e.evento) }),
+          e.ministerio ? criar("small", { textContent: e.ministerio }) : null,
+          e.obs ? criar("small", { textContent: e.obs }) : null,
+          criar("div", { className: "chips" },
+            e.oculto ? criar("span", { className: "chip fora", textContent: "Fora do site" }) : null,
+            e.aovivo ? criar("span", { className: "chip vivo", textContent: "● Ao vivo" }) : null,
+            e.inscricao ? criar("span", { className: "chip", textContent: "Com inscrição" }) : null,
+          ),
+          selo,
+        ),
+        criar("button", { type: "button", className: "link-suave", textContent: "Editar", onclick: () => abrirEvento(e) }),
+      ),
+    );
+  }
+
+  function verBanner(e) {
+    const id = idDoDrive(e.banner);
+    $("verTitulo").textContent = arrumarTexto(e.evento);
+    $("verQuem").textContent = e.enviadoPor ? `Enviado por ${e.enviadoPor}${e.enviadoEm ? " em " + e.enviadoEm.split(" ")[0].split("-").reverse().join("/") : ""}` : "";
+    $("verImagem").src = `https://lh3.googleusercontent.com/d/${id}=w1600`;
+    $("verImagem").alt = `Banner de ${e.evento}`;
+    $("janelaVer").showModal();
+  }
+
+  // Os cultos de rotina (comum.js) entram sozinhos na agenda: não precisa lançar.
+  function nomeDoCulto(c) {
+    const quando = c.primeiroDomingo ? "1º domingo do mês" : ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][c.dia];
+    return `${c.nome} (${quando}, ${formatarHora(`${c.hora}:${String(c.minuto).padStart(2, "0")}`)})`;
+  }
+  $("explicaCultos").textContent = `Os cultos de rotina já aparecem sozinhos no site: ${CULTOS.map(nomeDoCulto).join(", ")}. Lance aqui só os eventos especiais.`;
+
+  // ---------------------------------------------------------------------------
+  // JANELA: NOVO EVENTO / EDITAR
+  let eventoAberto = null;
+  const OUTRO = "__outro__";
+
+  function abrirEvento(e) {
+    eventoAberto = e;
+    const tem = dados.tem;
+    $("eventoTitulo").textContent = e ? "Editar evento" : "Novo evento";
+    $("eventoNome").value = e ? e.evento : "";
+    $("eventoData").value = e ? e.data : "";
+    const hora = e ? e.hora.match(/^(\d{1,2}):(\d{2})/) : null; // "9:00" ou "19:00:00" -> "09:00" / "19:00"
+    $("eventoHora").value = hora ? `${hora[1].padStart(2, "0")}:${hora[2]}` : "";
+    $("eventoObs").value = e ? e.obs : "";
+    $("eventoInscricao").value = e ? e.inscricao : "";
+    $("eventoAoVivo").checked = !!(e && e.aovivo);
+    $("eventoOculto").checked = !!(e && e.oculto);
+    $("blocoObs").hidden = !tem.obs;
+    $("blocoInscricao").hidden = !tem.inscricao;
+    $("blocoAoVivo").hidden = !tem.aovivo;
+    $("blocoMinisterio").hidden = !tem.ministerio;
+
+    // ministério: as opções vêm da planilha; o que estiver escrito diferente continua valendo
+    const atual = e ? e.ministerio : "";
+    const opcoes = [...dados.ministerios];
+    if (atual && !opcoes.some((m) => normalizar(m) === normalizar(atual))) opcoes.push(atual);
+    const escolhido = e ? atual : opcoes.find((m) => normalizar(m) === "cura nossa terra") || "";
+    $("eventoMinisterio").replaceChildren(
+      criar("option", { value: "", textContent: "— nenhum —" }),
+      ...opcoes.map((m) => criar("option", { value: m, textContent: m, selected: !!escolhido && normalizar(m) === normalizar(escolhido) })),
+      dados.ministerioLivre ? criar("option", { value: OUTRO, textContent: "Outro…" }) : null,
+    );
+    $("eventoMinisterioOutro").value = "";
+    $("eventoMinisterioOutro").hidden = true;
+
+    $("eventoBanner").textContent = !e ? "Depois de salvar, a Mídia vê o evento no portal dela e envia o banner."
+      : e.banner ? `Banner: enviado pela Mídia${e.enviadoPor ? ` (${e.enviadoPor})` : ""}. Ele continua no evento se você mudar o nome ou a data.`
+      : "Banner: a Mídia ainda não enviou.";
+    $("eventoRemover").hidden = !e;
+    $("eventoErro").textContent = "";
+    avisoDoCulto();
+    $("janelaEvento").showModal();
+  }
+
+  // Nesse dia tem culto de rotina? Com um evento lançado, o culto daquele dia sai da agenda do site (agenda.html).
+  function avisoDoCulto() {
+    const valor = $("eventoData").value;
+    const cultos = valor ? CULTOS.filter((c) => cultoAcontece(c, dataDe(valor))) : [];
+    $("eventoCulto").hidden = !cultos.length || $("eventoOculto").checked;
+    $("eventoCulto").textContent = cultos.length
+      ? `Neste dia tem ${cultos.map((c) => c.nome).join(" e ")}. Com um evento lançado, o culto de rotina desse dia não aparece na agenda do site.`
+      : "";
+  }
+  $("eventoData").addEventListener("change", avisoDoCulto);
+  $("eventoOculto").addEventListener("change", avisoDoCulto);
+  $("eventoMinisterio").addEventListener("change", () => {
+    const outro = $("eventoMinisterio").value === OUTRO;
+    $("eventoMinisterioOutro").hidden = !outro;
+    $("eventoMinisterioOutro").required = outro;
+    if (outro) $("eventoMinisterioOutro").focus();
+  });
+  $("novoEvento").addEventListener("click", () => abrirEvento(null));
+
+  $("formEvento").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const ministerio = $("eventoMinisterio").value === OUTRO ? $("eventoMinisterioOutro").value : $("eventoMinisterio").value;
+    const botao = $("eventoSalvar");
+    botao.disabled = true;
+    try {
+      await api("agendaSalvar", {
+        linha: eventoAberto ? eventoAberto.linha : 0,
+        eventoAntes: eventoAberto ? eventoAberto.evento : "",
+        evento: $("eventoNome").value,
+        data: $("eventoData").value,
+        hora: $("eventoHora").value,
+        ministerio,
+        obs: $("eventoObs").value,
+        inscricao: $("eventoInscricao").value,
+        aovivo: $("eventoAoVivo").checked,
+        oculto: $("eventoOculto").checked,
+      });
+      $("janelaEvento").close();
+      avisar(eventoAberto ? "Evento atualizado. O site já mostra a mudança." : "Evento lançado! Já aparece na agenda do site.");
+    } catch (e) {
+      $("eventoErro").textContent = e.message;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  $("eventoRemover").addEventListener("click", async () => {
+    const e = eventoAberto;
+    const extra = e.banner ? "\nO banner que a Mídia enviou também sai da agenda." : "";
+    if (!confirm(`Excluir "${arrumarTexto(e.evento)}" da agenda?${extra}\n\nSe for só adiar ou cancelar, use "Não mostrar no site".`)) return;
+    try {
+      await api("agendaRemover", { linha: e.linha, eventoAntes: e.evento });
+      $("janelaEvento").close();
+      avisar("Evento excluído da agenda.");
+    } catch (erro) {
+      $("eventoErro").textContent = erro.message;
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // BOTÕES E INÍCIO
+  $("atualizar").addEventListener("click", () => api("agenda").then(() => avisar("Atualizado.")).catch((e) => avisar(e.message, true)));
+  $("sair").addEventListener("click", () => sair());
+  document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+  document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+
+  const salvo = loginSalvo();
+  if (salvo) entrar(salvo);
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="iniciarGoogle()"></script>
+</body>
+</html>

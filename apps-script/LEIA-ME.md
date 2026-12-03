@@ -82,3 +82,22 @@ Quem quiser guardar alguma foto (ex.: para o Instagram) precisa baixar antes.
    - Confira na barra da esquerda, em **Serviços**, se aparece **Drive**. Se não aparecer, clique no **+** ao lado de Serviços, escolha **Drive API**, versão **v3**, e clique em **Adicionar**.
 2. Escolha a função **instalar** e clique em **Executar**. Aceite as permissões. No registro deve aparecer "Apagar de vez (serviço Drive): OK".
 3. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar**.
+
+## Administração do Portal da Cura (agenda sem planilha)
+
+A página https://curanossaterra.github.io/admin.html é onde a Ariane cuida da agenda do site sem abrir a planilha:
+lançar, editar e excluir eventos (data, horário, ministério, ao vivo, link de inscrição) e esconder do site um evento adiado.
+Ela também vê se a Mídia já mandou o banner de cada evento.
+
+- **A planilha continua sendo onde tudo fica.** A página só lê e escreve nela, pelo mesmo Apps Script. A agenda do site,
+  a faixa "ao vivo" e os banners da Mídia continuam funcionando do mesmo jeito. A coluna Banner continua sendo só da Mídia.
+- **Quem entra:** o líder da Mídia cadastra no Portal da Mídia, na aba **Equipe → Administração do Portal da Cura**
+  (nome + e-mail do Google). O líder da Mídia e a conta da igreja entram sem precisar estar na lista.
+  A lista fica na aba **Portal da Cura** da planilha **Portal da Mídia (dados)**, com o último acesso de cada pessoa.
+- Excluir um evento limpa a linha (a caixinha fica, como nas outras linhas vazias). Evento novo vai para a primeira linha vazia.
+
+### Para ligar (com a conta da Cura)
+
+1. No script.google.com, cole de novo todo o `portal-midia.gs`.
+2. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar**. (Não precisa rodar o `instalar`.)
+3. No Portal da Mídia, aba **Equipe**, cadastre a Ariane em **Administração do Portal da Cura** e mande o link `admin.html` para ela.
