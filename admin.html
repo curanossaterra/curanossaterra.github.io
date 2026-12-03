@@ -7,6 +7,7 @@
 <!-- página interna: fora do Google e sem link no site -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f1a2b">
+<script>try{if(localStorage.getItem("tema")==="claro")document.documentElement.dataset.tema="claro"}catch(e){}</script>
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -148,6 +149,18 @@
   .botoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 20px; }
   .botoes .remover { margin-right: auto; color: var(--erro); }
   .ver-imagem { display: block; width: 100%; max-height: 62vh; object-fit: contain; margin-top: 12px; border-radius: 12px; background: var(--fundo); }
+  /* TEMA CLARO (botão no topo; fundo, texto e dourado vêm do comum.js) */
+  .lugar-tema { flex: none; }
+  header .acoes:not([hidden]) + .lugar-tema { margin-left: -6px; } /* junto dos outros ícones */
+  html[data-tema="claro"] {
+    --cartao: #ffffff;
+    --linha: rgba(138,102,41,.28);
+    --erro: #c0392b;
+    --ok: #2e7d32;
+  }
+  html[data-tema="claro"] .cartao, html[data-tema="claro"] .item { box-shadow: 0 1px 3px rgba(15,26,43,.06); }
+  html[data-tema="claro"] .barra-processo { background: rgba(15,26,43,.08); }
+  html[data-tema="claro"] .chip.vivo { color: #c4160c; border-color: rgba(196,22,12,.4); }
 </style>
 </head>
 <body>
@@ -167,6 +180,7 @@
       <button class="icone" id="atualizar" type="button" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
       <button class="icone" id="sair" type="button" aria-label="Sair" title="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg></button>
     </div>
+    <span class="lugar-tema" id="lugarTema"></span>
   </header>
 
   <section class="entrar" id="telaEntrar">
@@ -248,7 +262,7 @@
   </dialog>
 </main>
 
-<script src="comum.js?v=2026-11-29b"></script>
+<script src="comum.js?v=2026-12-03"></script>
 <script>
   // ADMINISTRAÇÃO DO PORTAL DA CURA: a agenda do site, sem abrir a planilha.
   // Conversa com o mesmo Apps Script do Portal da Mídia (API_MIDIA, no comum.js), que lê e escreve na planilha da agenda.

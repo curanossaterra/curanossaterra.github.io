@@ -1,8 +1,8 @@
 // Código usado pelas duas páginas (index.html e agenda.html).
 // Inclua com <script src="comum.js"></script> no fim do <body>, antes do script da página.
-// Ao mudar este arquivo, troque o ?v= nas 4 páginas (index, agenda, midia, fotos): assim o navegador não usa a versão velha guardada.
-// Páginas internas (<html data-pagina="interna">, ex.: midia.html) usam só os dados e as funções daqui:
-// sem barra "ao vivo", sem botão de tema e sem entrar na contagem de visitas.
+// Ao mudar este arquivo, troque o ?v= nas 5 páginas (index, agenda, fotos, midia, admin): assim o navegador não usa a versão velha guardada.
+// Páginas internas (<html data-pagina="interna">, ex.: midia.html e admin.html): sem barra "ao vivo" e sem entrar
+// na contagem de visitas. O botão de tema elas têm: fica onde a página puser <span id="lugarTema">, ao lado dos outros ícones.
 const PAGINA_INTERNA = document.documentElement.dataset.pagina === "interna";
 
 // CULTOS FIXOS: único lugar para mudar os horários (aparecem na agenda e ligam a barra "ao vivo").
@@ -252,7 +252,6 @@ function horarioDoCulto(c) {
 // TEMA CLARO / ESCURO: botão no canto de cima. O escolhido fica salvo no aparelho.
 // (Cada página também tem uma linha no <head> que aplica o tema salvo antes de desenhar, para não piscar.)
 (function tema() {
-  if (PAGINA_INTERNA) return;
   const CHAVE = "tema";
   const raiz = document.documentElement;
   const SOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -286,8 +285,10 @@ function horarioDoCulto(c) {
 
   const botao = document.createElement("button");
   botao.type = "button";
-  botao.className = "tema";
-  document.body.append(botao);
+  // páginas internas: o botão entra no topo, com o mesmo jeito dos outros ícones (.icone da página)
+  const lugar = document.getElementById("lugarTema");
+  botao.className = lugar ? "icone" : "tema";
+  (lugar || document.body).append(botao);
 
   function aplicar(claro) {
     if (claro) raiz.dataset.tema = "claro"; else delete raiz.dataset.tema;
