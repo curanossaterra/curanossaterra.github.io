@@ -91,7 +91,8 @@
     background: var(--destaque); border-radius: 3px; animation: correr 1.1s ease-in-out infinite;
   }
   @keyframes correr { from { left: -40%; } to { left: 100%; } }
-  .processando { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.6); }
+  dialog.processando { width: auto; max-width: min(92vw, 340px); padding: 0; border: 0; background: none; overflow: visible; }
+  dialog.processando::backdrop { background: rgba(0,0,0,.6); }
   .processando > div {
     display: flex; align-items: center; gap: 14px; max-width: 340px; padding: 20px 22px;
     border: 1px solid var(--linha); border-radius: 18px; background: var(--fundo-2); color: var(--texto);
@@ -151,9 +152,10 @@
 </head>
 <body>
 <div class="barra-processo" id="barraProcesso" hidden role="progressbar" aria-label="Processando"></div>
-<div class="processando" id="processando" hidden role="status" aria-live="polite">
+<!-- é uma janela (dialog) para aparecer por cima da janela do evento, que também é uma -->
+<dialog class="processando" id="processando" role="status" aria-live="polite">
   <div><span class="roda" aria-hidden="true"></span><span><strong id="processandoTitulo">Processando…</strong><small id="processandoDetalhe"></small></span></div>
-</div>
+</dialog>
 <main>
   <header>
     <div class="logo"><img src="img/igreja.webp" alt="Cura Nossa Terra"></div>
@@ -340,9 +342,10 @@
   function processando(titulo, detalhe = "") {
     $("processandoTitulo").textContent = titulo;
     $("processandoDetalhe").textContent = detalhe;
-    $("processando").hidden = false;
+    if (!$("processando").open) $("processando").showModal();
   }
-  function fimProcessando() { $("processando").hidden = true; }
+  function fimProcessando() { if ($("processando").open) $("processando").close(); }
+  $("processando").addEventListener("cancel", (ev) => ev.preventDefault()); // o Esc não fecha o aviso no meio
 
   // Toda conversa com o Apps Script passa por aqui. A resposta sempre traz a agenda atualizada, e a tela é redesenhada.
   // (corpo em texto simples: assim o navegador não faz a consulta prévia de CORS, que o Apps Script não aceita)
@@ -524,6 +527,7 @@
     const ministerio = $("eventoMinisterio").value === OUTRO ? $("eventoMinisterioOutro").value : $("eventoMinisterio").value;
     const botao = $("eventoSalvar");
     botao.disabled = true;
+    processando(eventoAberto ? "Salvando o evento…" : "Lançando o evento…", "Atualizando a agenda do site. Aguarde um instante.");
     try {
       await api("agendaSalvar", {
         linha: eventoAberto ? eventoAberto.linha : 0,
@@ -543,6 +547,7 @@
       $("eventoErro").textContent = e.message;
     } finally {
       botao.disabled = false;
+      fimProcessando();
     }
   });
 
@@ -550,12 +555,15 @@
     const e = eventoAberto;
     const extra = e.banner ? "\nO banner que a Mídia enviou também sai da agenda." : "";
     if (!confirm(`Excluir "${arrumarTexto(e.evento)}" da agenda?${extra}\n\nSe for só adiar ou cancelar, use "Não mostrar no site".`)) return;
+    processando("Excluindo o evento…", "Tirando da agenda do site. Aguarde um instante.");
     try {
       await api("agendaRemover", { linha: e.linha, eventoAntes: e.evento });
       $("janelaEvento").close();
       avisar("Evento excluído da agenda.");
     } catch (erro) {
       $("eventoErro").textContent = erro.message;
+    } finally {
+      fimProcessando();
     }
   });
 
@@ -564,7 +572,7 @@
   $("atualizar").addEventListener("click", () => api("agenda").then(() => avisar("Atualizado.")).catch((e) => avisar(e.message, true)));
   $("sair").addEventListener("click", () => sair());
   document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
-  document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+  document.querySelectorAll("dialog:not(.processando)").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 
   const salvo = loginSalvo();
   if (salvo) entrar(salvo);
