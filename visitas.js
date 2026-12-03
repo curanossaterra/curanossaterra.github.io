@@ -130,6 +130,7 @@ const Visitas = (function () {
     if (/^(fb|facebook)$|facebook\.|fb\.me/.test(n)) return "Facebook";
     if (/^(wa|whatsapp)$|whatsapp|wa\.me/.test(n)) return "WhatsApp";
     if (/youtube|youtu\.be/.test(n)) return "YouTube";
+    if (/tiktok/.test(n)) return "TikTok";
     if (/google/.test(n)) return "Google";
     return nome;
   }
