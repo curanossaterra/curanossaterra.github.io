@@ -6,22 +6,22 @@
 const PAGINA_INTERNA = document.documentElement.dataset.pagina === "interna";
 
 // CULTOS FIXOS: único lugar para mudar os horários (aparecem na agenda e ligam a barra "ao vivo").
-// dia: 0 = domingo … 6 = sábado. primeiroDomingo: só no 1º domingo do mês.
-// foraDoPrimeiroDomingo: não acontece no 1º domingo do mês (dia de Santa Ceia, que fica no lugar).
+// dia: 0 = domingo … 6 = sábado. segundoDomingo: só no 2º domingo do mês.
+// foraDoSegundoDomingo: não acontece no 2º domingo do mês (dia de Santa Ceia, que fica no lugar).
 // aoVivo: true = é transmitido no YouTube (mostra o selo e liga a barra no horário).
 // Atenção: a frase da prévia de compartilhamento (og:description no index.html) também cita os horários.
 const CULTOS = [
   { nome: "Culto de Oração", dia: 5, hora: 20, minuto: 0 },
-  { nome: "Culto da Família", dia: 0, hora: 18, minuto: 0, aoVivo: true, foraDoPrimeiroDomingo: true },
-  { nome: "Santa Ceia", dia: 0, hora: 9, minuto: 0, aoVivo: true, primeiroDomingo: true, obs: "Primeiro domingo do mês" },
+  { nome: "Culto da Família", dia: 0, hora: 18, minuto: 0, aoVivo: true, foraDoSegundoDomingo: true },
+  { nome: "Santa Ceia", dia: 0, hora: 9, minuto: 0, aoVivo: true, segundoDomingo: true, obs: "Segundo domingo do mês" },
 ];
 
-// O culto c acontece na data d? (dia da semana + regras do 1º domingo). Use sempre esta função.
+// O culto c acontece na data d? (dia da semana + regras do 2º domingo). Use sempre esta função.
 function cultoAcontece(c, d) {
-  const primeiroDomingo = d.getDay() === 0 && d.getDate() <= 7;
+  const segundoDomingo = d.getDay() === 0 && d.getDate() >= 8 && d.getDate() <= 14;
   if (c.dia !== d.getDay()) return false;
-  if (c.primeiroDomingo && !primeiroDomingo) return false;
-  if (c.foraDoPrimeiroDomingo && primeiroDomingo) return false;
+  if (c.segundoDomingo && !segundoDomingo) return false;
+  if (c.foraDoSegundoDomingo && segundoDomingo) return false;
   return true;
 }
 

@@ -262,7 +262,7 @@
   </dialog>
 </main>
 
-<script src="comum.js?v=2026-12-03"></script>
+<script src="comum.js?v=2026-12-04"></script>
 <script>
   // ADMINISTRAÇÃO DO PORTAL DA CURA: a agenda do site, sem abrir a planilha.
   // Conversa com o mesmo Apps Script do Portal da Mídia (API_MIDIA, no comum.js), que lê e escreve na planilha da agenda.
@@ -468,7 +468,7 @@
 
   // Os cultos de rotina (comum.js) entram sozinhos na agenda: não precisa lançar.
   function nomeDoCulto(c) {
-    const quando = c.primeiroDomingo ? "1º domingo do mês" : ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][c.dia];
+    const quando = c.segundoDomingo ? "2º domingo do mês" : ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][c.dia];
     return `${c.nome} (${quando}, ${formatarHora(`${c.hora}:${String(c.minuto).padStart(2, "0")}`)})`;
   }
   $("explicaCultos").textContent = `Os cultos de rotina já aparecem sozinhos no site: ${CULTOS.map(nomeDoCulto).join(", ")}. Lance aqui só os eventos especiais.`;
