@@ -832,7 +832,12 @@
       });
     }
     dados.eventos.forEach((e) => { if (e.data && e.data < fim) juntar({ data: e.data, hora: e.hora, nome: arrumarTexto(e.evento) }); });
-    dados.escala.forEach((l) => juntar({ data: l.data, hora: "", nome: l.nome }));
+    // escala salva de um culto fixo numa data em que ele não acontece mais (ex.: Santa Ceia no 1º domingo): não aparece
+    const cultoForaDoDia = (l) => {
+      const c = CULTOS.find((x) => x.nome === l.nome);
+      return c && !cultoAcontece(c, new Date(l.data + "T12:00")) && !dados.eventos.some((e) => e.data === l.data && arrumarTexto(e.evento) === l.nome);
+    };
+    dados.escala.forEach((l) => { if (!cultoForaDoDia(l)) juntar({ data: l.data, hora: "", nome: l.nome }); });
     const escalaPor = new Map(dados.escala.map((l) => [`${l.data}|${l.nome}`, l]));
     return [...porChave.values()]
       .map((o) => ({ ...o, escala: escalaPor.get(`${o.data}|${o.nome}`) }))
