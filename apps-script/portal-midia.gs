@@ -427,6 +427,84 @@ function ajustarFuncoes() {
 }
 
 // ---------------------------------------------------------------------------
+// SANTA CEIA NO 2º DOMINGO (dez/2026): rodar UMA VEZ pelo editor (escolha "moverSantaCeia" e clique em Executar).
+// Antes a Santa Ceia era no 1º domingo do mês e, nesse dia, não havia Culto da Família. Agora é no 2º domingo.
+// Nas datas de hoje em diante:
+//  - Santa Ceia marcada num 1º domingo vai para o 2º domingo do mesmo mês (às 09h, na agenda da Ariane);
+//  - Culto da Família marcado num 2º domingo vai para o 1º domingo do mesmo mês (que agora tem Culto da Família).
+// Vale para a agenda da Ariane e para as abas Escala, Disponibilidade e Banners dos cultos da planilha da Mídia.
+// Se no dia novo já existir o mesmo culto, a linha não é mexida (aparece no registro, para conferir à mão).
+// Pode rodar de novo sem problema: o que já foi movido não é movido outra vez.
+function moverSantaCeia() {
+  const trava = LockService.getScriptLock();
+  trava.waitLock(30000);
+  try {
+    const hoje = hojeISO();
+    const registro = [];
+    const novaData = (iso, nome) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso < hoje) return "";
+      const n = normalizar(nome);
+      if (n.includes("ceia") && domingoDoMes(iso) === 1) return somarDiasISO(iso, 7);
+      if (n.includes("culto da familia") && domingoDoMes(iso) === 2) return somarDiasISO(iso, -7);
+      return "";
+    };
+
+    // abas da planilha da Mídia: Data na coluna A, culto na coluna B (na Disponibilidade, a pessoa na C)
+    [["Escala", false], ["Disponibilidade", true], ["Banners dos cultos", false]].forEach(([nome, porPessoa]) => {
+      const aba = planilhaDeDados().getSheetByName(nome);
+      if (!aba || aba.getLastRow() < 2) return;
+      const tabela = aba.getDataRange().getDisplayValues();
+      const chave = (l, data) => [data, normalizar(l[1]), porPessoa ? normalizar(l[2]) : ""].join("|");
+      const existentes = new Set(tabela.slice(1).map((l) => chave(l, l[0].trim())));
+      tabela.forEach((l, i) => {
+        if (i === 0) return;
+        const nova = novaData(l[0].trim(), l[1]);
+        if (!nova) return;
+        const quem = porPessoa ? ` (${l[2]})` : "";
+        if (existentes.has(chave(l, nova))) {
+          registro.push(`${nome}: NÃO movi ${l[1]}${quem} de ${l[0]} — já existe em ${nova}. Confira à mão.`);
+          return;
+        }
+        aba.getRange(i + 1, 1).setNumberFormat("@").setValue(nova);
+        existentes.add(chave(l, nova));
+        registro.push(`${nome}: ${l[1]}${quem} ${l[0]} → ${nova}`);
+      });
+    });
+
+    // agenda da Ariane
+    const { aba, col, linhas } = lerAgendaCompleta();
+    const fuso = aba.getParent().getSpreadsheetTimeZone();
+    linhas.forEach((e) => {
+      const nova = novaData(e.data, e.evento);
+      if (!nova) return;
+      if (linhas.some((x) => x.data === nova && mesmoNome(x.evento, e.evento))) {
+        registro.push(`Agenda: NÃO movi ${e.evento} de ${e.data} — já existe em ${nova}. Confira à mão.`);
+        return;
+      }
+      aba.getRange(e.linha, col.data + 1).setNumberFormat("dd/MM/yyyy").setValue(Utilities.parseDate(nova, fuso, "yyyy-MM-dd"));
+      if (col.hora >= 0 && normalizar(e.evento).includes("ceia")) aba.getRange(e.linha, col.hora + 1).setNumberFormat("HH:mm").setValue("09:00");
+      registro.push(`Agenda: ${e.evento} ${e.data} → ${nova}`);
+    });
+
+    Logger.log(registro.length ? registro.join("\n") : "Nada para mover: já está tudo no domingo certo.");
+  } finally {
+    trava.releaseLock();
+  }
+}
+
+// "2026-12-13" -> 2 (é o 2º domingo do mês); 0 se não for domingo
+function domingoDoMes(iso) {
+  const [a, m, d] = iso.split("-").map(Number);
+  if (new Date(Date.UTC(a, m - 1, d)).getUTCDay() !== 0) return 0;
+  return Math.ceil(d / 7);
+}
+
+function somarDiasISO(iso, dias) {
+  const [a, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------------------
 // ADMINISTRAÇÃO DO PORTAL DA CURA (admin.html): a Ariane cuida da agenda sem precisar abrir a planilha.
 // A planilha da agenda continua sendo onde tudo fica (o site lê dela, como sempre): esta parte só lê e escreve nela.
 // Quem entra: as pessoas da aba "Portal da Cura" da planilha de dados (o líder da Mídia cadastra pelo Portal da Mídia,
