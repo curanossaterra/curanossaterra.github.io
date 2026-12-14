@@ -637,7 +637,7 @@
   </dialog>
 </main>
 
-<script src="comum.js?v=2026-12-04"></script>
+<script src="comum.js?v=2026-12-14"></script>
 <script src="visitas.js"></script>
 <script>
   // LIGAÇÃO COM O GOOGLE (passo a passo em apps-script/LEIA-ME.md)
@@ -804,6 +804,7 @@
     try {
       const resposta = await pedir(acao, extra);
       dados = resposta;
+      definirCultosFora(dados.cultosFora); // cultos que a Administração tirou do site (recesso)
       dados.disponibilidade = dados.disponibilidade || [];
       dados.tarefas = dados.tarefas || [];
       desenhar();

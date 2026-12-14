@@ -160,6 +160,8 @@ function tudo(eu) {
       .filter((t) => (eu.coordenador || mesmoNome(t.para, eu.nome)) && (!t.feitaEm || t.feitaEm >= umMesAtras))
       .map((t) => ({ id: t.id, para: t.para, tarefa: t.tarefa, prazo: t.prazo, ocasiao: t.ocasiao, criadaPor: t.criadaPor, feitaEm: t.feitaEm })),
     eventos: comQuemEnviou(lerAgenda().eventos),
+    // cultos de rotina que a Administração tirou do site (recesso, feriado): não entram na escala nem nos banners
+    cultosFora: lerCultosFora().linhas.map((l) => ({ data: l.data, culto: l.culto })),
     // banners dos cultos da semana (um por data), com quem enviou
     bannersCultos: comQuemEnviou(lerBannersCultos().linhas.filter((l) => l.data >= hoje && l.banner))
       .map((l) => ({ data: l.data, culto: l.culto, banner: l.banner, enviadoPor: l.enviadoPor, enviadoEm: l.enviadoEm })),
@@ -578,6 +580,7 @@ function portalDaCura(pedido, eu) {
     try {
       if (pedido.acao === "agendaSalvar") salvarEvento(pedido);
       else if (pedido.acao === "agendaRemover") removerEvento(pedido);
+      else if (pedido.acao === "agendaCulto") mostrarCulto(pedido, eu);
       else throw falha("Ação desconhecida.");
     } finally {
       trava.releaseLock();
@@ -588,8 +591,41 @@ function portalDaCura(pedido, eu) {
   return Object.assign({
     eu: { nome: eu.nome, email: eu.email, liderDaMidia: eu.liderDaMidia },
     eventos: comQuemEnviou(linhas.filter((e) => !e.data || e.data >= desde)),
+    cultosFora: lerCultosFora().linhas.map((l) => ({ data: l.data, culto: l.culto })),
     tem: { aovivo: col.aovivo >= 0, inscricao: col.inscricao >= 0, obs: col.obs >= 0, ministerio: col.ministerio >= 0 },
   }, ministeriosDaAgenda(aba, col, linhas));
+}
+
+// CULTOS DE ROTINA FORA DO SITE: a Administração desliga um culto numa data (recesso, feriado...).
+// Fica na aba "Cultos fora do site" da planilha da AGENDA (não na da Mídia): assim o site lê direto,
+// junto com a agenda, sem passar pelo Apps Script (comum.js, carregarCultosFora). Uma linha = um culto que não acontece.
+const ABA_CULTOS_FORA = "Cultos fora do site";
+
+function lerCultosFora() {
+  const planilha = SpreadsheetApp.openById(AGENDA_ID);
+  let aba = planilha.getSheetByName(ABA_CULTOS_FORA);
+  if (!aba) {
+    aba = planilha.insertSheet(ABA_CULTOS_FORA, planilha.getNumSheets()); // no fim: a agenda continua sendo a 1ª aba
+    aba.getRange(1, 1, aba.getMaxRows(), 4).setNumberFormat("@");
+    aba.appendRow(["Data", "Culto", "Tirado por", "Em"]);
+    aba.setFrozenRows(1);
+  }
+  const desde = hojeISO(-8); // a última semana também (a aba Fotos da Mídia olha 7 dias para trás)
+  const linhas = aba.getDataRange().getDisplayValues().slice(1)
+    .map((l, i) => ({ linha: i + 2, data: l[0].trim(), culto: l[1].trim() }))
+    .filter((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.data) && l.culto && l.data >= desde);
+  return { aba, linhas };
+}
+
+// mostrar = true: o culto volta para o site nessa data; false: sai do site
+function mostrarCulto(pedido, eu) {
+  const data = String(pedido.data || "");
+  const culto = textoSeguro(pedido.culto, 60);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !culto) throw falha("Culto ou data inválidos. Atualize a página.");
+  const { aba, linhas } = lerCultosFora();
+  const iguais = linhas.filter((l) => l.data === data && mesmoNome(l.culto, culto));
+  if (pedido.mostrar) iguais.reverse().forEach((l) => aba.deleteRow(l.linha)); // de baixo para cima
+  else if (!iguais.length) aba.appendRow([data, culto, eu.nome, agora()]);
 }
 
 // Todas as linhas com evento (inclusive as que já passaram e as marcadas com ✓)

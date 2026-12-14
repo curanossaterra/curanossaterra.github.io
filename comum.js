@@ -16,13 +16,29 @@ const CULTOS = [
   { nome: "Santa Ceia", dia: 0, hora: 9, minuto: 0, aoVivo: true, segundoDomingo: true, obs: "Segundo domingo do mês" },
 ];
 
-// O culto c acontece na data d? (dia da semana + regras do 2º domingo). Use sempre esta função.
-function cultoAcontece(c, d) {
+// O culto c é da rotina na data d? (dia da semana + regras do 2º domingo), sem olhar os desligados.
+function cultoNaRotina(c, d) {
   const segundoDomingo = d.getDay() === 0 && d.getDate() >= 8 && d.getDate() <= 14;
   if (c.dia !== d.getDay()) return false;
   if (c.segundoDomingo && !segundoDomingo) return false;
   if (c.foraDoSegundoDomingo && segundoDomingo) return false;
   return true;
+}
+
+// CULTOS FORA DO SITE: datas em que a Administração desligou um culto (recesso, feriado).
+// Ficam na aba "Cultos fora do site" da planilha da agenda. Cada página carrega antes de desenhar os cultos
+// (públicas: carregarCultosFora(); Portal da Mídia e Administração: vem junto na resposta do Apps Script).
+let cultosFora = new Set(); // "2026-12-25|culto de oracao"
+const isoDoDia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const chaveDoCulto = (data, nome) => `${data}|${normalizar(nome)}`;
+function definirCultosFora(lista) {
+  cultosFora = new Set((lista || []).map((l) => chaveDoCulto(l.data, l.culto)));
+}
+const cultoForaDoSite = (c, d) => cultosFora.has(chaveDoCulto(isoDoDia(d), c.nome));
+
+// O culto c acontece na data d? (rotina e não desligado). Use sempre esta função.
+function cultoAcontece(c, d) {
+  return cultoNaRotina(c, d) && !cultoForaDoSite(c, d);
 }
 
 const LINK_AO_VIVO = "https://www.youtube.com/@CuraNossaTerra/live";
@@ -41,6 +57,26 @@ const dataDoTexto = (texto) => new Date(`${texto.replace(" ", "T")}:00-03:00`);
 // PLANILHA DA AGENDA: precisa estar compartilhada como "Qualquer pessoa com o link pode ver".
 const PLANILHA_ID = "1W-44JHBbi8hxsPrDh14T-W76qqavTwYkMUBf5EdHcVQ";
 const PLANILHA_CSV = `https://docs.google.com/spreadsheets/d/${PLANILHA_ID}/gviz/tq?tqx=out:csv`;
+
+// Lê a aba "Cultos fora do site" (se ainda não existir, o Google devolve a 1ª aba: por isso confere o título).
+// Sem resposta, todos os cultos continuam valendo. Chamadas próximas reaproveitam o mesmo download.
+let cultosForaEmAndamento = null;
+function carregarCultosFora() {
+  if (!cultosForaEmAndamento) {
+    const endereco = `${PLANILHA_CSV}&headers=1&sheet=${encodeURIComponent("Cultos fora do site")}`;
+    cultosForaEmAndamento = fetch(endereco, { cache: "no-store" })
+      .then((resp) => (resp.ok ? resp.text() : ""))
+      .then((texto) => {
+        const [cabecalho = [], ...linhas] = lerCSV(texto);
+        if (normalizar(cabecalho[0] || "") !== "data" || !normalizar(cabecalho[1] || "").includes("culto")) return;
+        definirCultosFora(linhas.filter((l) => /^\d{4}-\d{2}-\d{2}$/.test((l[0] || "").trim()) && (l[1] || "").trim())
+          .map((l) => ({ data: l[0].trim(), culto: l[1].trim() })));
+      })
+      .catch(() => {})
+      .finally(() => setTimeout(() => { cultosForaEmAndamento = null; }, 60000));
+  }
+  return cultosForaEmAndamento;
+}
 
 // Lê CSV respeitando campos entre aspas (que podem ter vírgula ou quebra de linha)
 function lerCSV(texto) {
@@ -215,6 +251,7 @@ function horarioDoCulto(c) {
         const inicio = new Date(ano, d[2] - 1, d[1], h[1], h[2] || 0);
         return [{ nome: arrumarTexto(pegar(l, col.evento)) || "Evento", inicio }];
       });
+      await carregarCultosFora();
       atualizar();
     } catch {
       // planilha fora do ar: fica só com os cultos fixos
@@ -242,10 +279,11 @@ function horarioDoCulto(c) {
     }
   }
 
-  atualizar();
+  // primeiro confere os cultos desligados (recesso): assim a faixa não pisca num culto que não vai ter
+  carregarCultosFora().then(atualizar);
   carregarEventosAoVivo();
   setInterval(atualizar, 60000); // confere a cada minuto (quem deixou a página aberta)
-  setInterval(carregarEventosAoVivo, 15 * 60000); // e relê a planilha a cada 15 min
+  setInterval(() => { carregarCultosFora(); carregarEventosAoVivo(); }, 15 * 60000); // e relê a planilha a cada 15 min
 })();
 
 // ---------------------------------------------------------------------------

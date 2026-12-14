@@ -125,8 +125,25 @@
   .selo.falta { color: var(--texto-suave); }
   .banner-mini { flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--fundo); cursor: zoom-in; }
   .banner-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .passados summary { cursor: pointer; font-size: 16px; font-weight: 600; }
-  .passados summary small { color: var(--texto-suave); font-size: 13px; font-weight: 400; }
+  .passados summary, .rotina summary { cursor: pointer; font-size: 16px; font-weight: 600; }
+  .passados summary small, .rotina summary small { color: var(--texto-suave); font-size: 13px; font-weight: 400; }
+  .rotina summary small.alerta { color: var(--erro); font-weight: 600; }
+  /* cultos de rotina: uma linha por data, com a chave "No site" */
+  .culto { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--linha); border-radius: 12px; }
+  .culto > div { flex: 1; min-width: 0; }
+  .culto strong { display: block; font-size: 15px; font-weight: 600; margin-top: 2px; }
+  .culto.desligado { border-style: dashed; }
+  .culto.desligado strong { color: var(--texto-suave); text-decoration: line-through; }
+  .culto .chip.fora { display: inline-block; margin-top: 6px; }
+  .chave { flex: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+  .chave input { appearance: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 999px; cursor: pointer;
+    background: var(--fundo); border: 1px solid var(--linha); transition: background .15s; }
+  .chave input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--texto-suave); transition: transform .15s, background .15s; }
+  .chave input:checked { background: var(--ok); border-color: var(--ok); }
+  .chave input:checked::after { transform: translateX(18px); background: #fff; }
+  .chave input:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .chave input, .chave input::after { transition: none; } }
 
   /* janelas */
   dialog {
@@ -203,6 +220,11 @@
     <p class="aviso" id="aviso" role="status"></p>
 
     <div class="conteudo" id="conteudo">
+      <details class="cartao rotina" id="cartaoCultos">
+        <summary>Cultos de rotina <small id="resumoCultos">(mostrar ou tirar do site)</small></summary>
+        <p class="sub" style="margin-top:8px">Desligue o culto que não vai acontecer (recesso, feriado). Ele sai da agenda do site, a faixa "ao vivo" não liga nesse dia e a Mídia não precisa escalar ninguém.</p>
+        <ul class="lista" id="listaCultos"></ul>
+      </details>
       <ul class="lista" id="listaEventos"></ul>
       <details class="cartao passados" id="passados" hidden>
         <summary>Já aconteceram <small>(últimos 2 meses)</small></summary>
@@ -262,7 +284,7 @@
   </dialog>
 </main>
 
-<script src="comum.js?v=2026-12-04"></script>
+<script src="comum.js?v=2026-12-14"></script>
 <script>
   // ADMINISTRAÇÃO DO PORTAL DA CURA: a agenda do site, sem abrir a planilha.
   // Conversa com o mesmo Apps Script do Portal da Mídia (API_MIDIA, no comum.js), que lê e escreve na planilha da agenda.
@@ -386,6 +408,7 @@
       throw erro;
     }
     dados = resposta;
+    definirCultosFora(dados.cultosFora);
     desenhar();
     return resposta;
   }
@@ -414,6 +437,60 @@
 
     $("passados").hidden = !passados.length;
     $("listaPassados").replaceChildren(...porMes(passados, (e) => itemEvento(e, false)));
+    desenharCultos();
+  }
+
+  // ---------------------------------------------------------------------------
+  // CULTOS DE ROTINA: as próximas semanas, cada culto com a chave "No site" (desligado = recesso, feriado...)
+  const SEMANAS_ROTINA = 10;
+  function desenharCultos() {
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const itens = [];
+    for (let i = 0; i < SEMANAS_ROTINA * 7; i++) {
+      const d = new Date(hoje); d.setDate(d.getDate() + i);
+      CULTOS.forEach((c) => { if (cultoNaRotina(c, d)) itens.push({ c, data: iso(d) }); });
+    }
+    // desligado mais para a frente do que a lista mostra: aparece também, para poder ligar de novo
+    (dados.cultosFora || []).forEach((f) => {
+      const c = CULTOS.find((x) => normalizar(x.nome) === normalizar(f.culto));
+      if (c && f.data >= iso(hoje) && !itens.some((x) => x.data === f.data && x.c === c)) itens.push({ c, data: f.data });
+    });
+    itens.sort((a, b) => (a.data + String(a.c.hora).padStart(2, "0")).localeCompare(b.data + String(b.c.hora).padStart(2, "0")));
+    const desligados = itens.filter((x) => cultoForaDoSite(x.c, dataDe(x.data))).length;
+    $("resumoCultos").textContent = desligados ? `(${desligados} fora do site)` : "(mostrar ou tirar do site)";
+    $("resumoCultos").classList.toggle("alerta", !!desligados);
+    $("listaCultos").replaceChildren(...porMes(itens, itemCulto));
+  }
+
+  function itemCulto({ c, data }) {
+    const noSite = !cultoForaDoSite(c, dataDe(data));
+    const hora = `${c.hora}:${String(c.minuto).padStart(2, "0")}`;
+    const chave = criar("input", { type: "checkbox", checked: noSite });
+    chave.setAttribute("role", "switch");
+    chave.setAttribute("aria-label", `${c.nome} em ${rotuloDia(data)} no site`);
+    chave.addEventListener("change", () => mostrarCulto(c, data, chave));
+    return criar("li", { className: "culto" + (noSite ? "" : " desligado") },
+      criar("div", {},
+        criar("span", { className: "dia", textContent: rotuloDia(data, hora) }),
+        criar("strong", { textContent: c.nome }),
+        noSite ? null : criar("span", { className: "chip fora", textContent: "Fora do site" }),
+      ),
+      criar("label", { className: "chave" }, chave, criar("span", { textContent: noSite ? "No site" : "Fora" })),
+    );
+  }
+
+  async function mostrarCulto(c, data, chave) {
+    const mostrar = chave.checked;
+    processando(mostrar ? "Voltando o culto para o site…" : "Tirando o culto do site…", `${c.nome}, ${rotuloDia(data)}. Aguarde um instante.`);
+    try {
+      await api("agendaCulto", { data, culto: c.nome, mostrar });
+      avisar(mostrar ? `${c.nome} de ${rotuloDia(data)} voltou para o site.` : `${c.nome} de ${rotuloDia(data)} saiu do site.`);
+    } catch (e) {
+      chave.checked = !mostrar;
+      avisar(e.message, true);
+    } finally {
+      fimProcessando();
+    }
   }
 
   function porMes(itens, desenharItem) {
@@ -471,7 +548,7 @@
     const quando = c.segundoDomingo ? "2º domingo do mês" : ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][c.dia];
     return `${c.nome} (${quando}, ${formatarHora(`${c.hora}:${String(c.minuto).padStart(2, "0")}`)})`;
   }
-  $("explicaCultos").textContent = `Os cultos de rotina já aparecem sozinhos no site: ${CULTOS.map(nomeDoCulto).join(", ")}. Lance aqui só os eventos especiais.`;
+  $("explicaCultos").textContent = `Os cultos de rotina já aparecem sozinhos no site: ${CULTOS.map(nomeDoCulto).join(", ")}. Lance aqui só os eventos especiais. Recesso ou feriado: desligue o culto em "Cultos de rotina", logo abaixo.`;
 
   // ---------------------------------------------------------------------------
   // JANELA: NOVO EVENTO / EDITAR
