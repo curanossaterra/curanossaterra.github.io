@@ -224,9 +224,8 @@
   // CULTOS FIXOS NA LISTA: gerados sozinhos a partir da lista CULTOS (comum.js), nas próximas semanas.
   // A Ariane não precisa lançar. Se ela lançar um evento numa data, o culto de rotina daquele dia sai da lista.
   // O banner de cada culto (um por data) vem do Portal da Mídia.
-  // Mostra as próximas 2 semanas. Se houver cultos desligados (recesso), segue procurando até achar pelo menos
-  // MINIMO_CULTOS cultos (no máximo SEMANAS_LIMITE semanas à frente): assim aparece quando os cultos voltam.
-  const SEMANAS_CULTOS = 2, MINIMO_CULTOS = 4, SEMANAS_LIMITE = 10;
+  // Mostra os cultos dos próximos 2 meses (os desligados na Administração, como no recesso, ficam de fora).
+  const DIAS_CULTOS = 61;
   const bannersDosCultos = fetch(API_MIDIA)
     .then((r) => r.json())
     .then((j) => j.cultos || [])
@@ -238,8 +237,7 @@
     const ocupadas = new Set(eventos.filter((e) => e.data).map((e) => isoDe(e.data)));
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     const lista = [];
-    for (let i = 0; i < SEMANAS_LIMITE * 7; i++) {
-      if (i >= SEMANAS_CULTOS * 7 && lista.length >= MINIMO_CULTOS) break;
+    for (let i = 0; i < DIAS_CULTOS; i++) {
       const d = new Date(hoje); d.setDate(d.getDate() + i);
       if (ocupadas.has(isoDe(d))) continue;
       for (const c of CULTOS) {
